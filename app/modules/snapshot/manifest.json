@@ -1,0 +1,12 @@
+{
+  "id": "snapshot",
+  "nazov": "Snapshot pre Claude",
+  "menu": { "mobil": "Snapshot", "pc": "Snapshot pre Claude" },
+  "obrazovky": ["posledný snapshot s dátumom a tlačidlom na stiahnutie"],
+  "cita_z_jadra": ["snapshot/posledny.md"],
+  "zapisuje": [],
+  "planovane_ulohy": ["vytvorenie snapshotu vo večernom importe"],
+  "upozornenia": ["snapshot starší ako 14 dní"],
+  "do_snapshotu": [],
+  "testy": ["snapshot obsahuje váhy, úlohy, dátumy nákupov, semafor, otvorené zápisy, dátum importu"]
+}
