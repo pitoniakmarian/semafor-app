@@ -2,9 +2,9 @@
 *.csv
 *.xlsx
 *.xls
-data/
-exports/
-snapshot*/
+/data/
+/exports/
+/snapshot*/
 
 # Tajomstvá
 .env

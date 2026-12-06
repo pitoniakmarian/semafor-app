@@ -1,0 +1,12 @@
+{
+  "id": "data",
+  "nazov": "Dáta a importy",
+  "menu": { "mobil": "Dáta", "pc": "Dáta a importy" },
+  "obrazovky": ["stav importov a chyby", "nahratie EIC CSV (raz mesačne)", "mapovanie inštrumentov"],
+  "cita_z_jadra": ["imports/runs/", "config/instruments.json"],
+  "zapisuje": ["imports/raw/eic/", "config/instruments.json"],
+  "planovane_ulohy": [],
+  "upozornenia": ["chyba importu", "nesúlad kusov s brokerom"],
+  "do_snapshotu": ["dátum posledného importu"],
+  "testy": ["kusy z transakcií = kusy u brokera"]
+}
