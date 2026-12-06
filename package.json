@@ -1,0 +1,9 @@
+{
+  "name": "semafor-app",
+  "private": true,
+  "type": "module",
+  "description": "Obrazovky aplikácie Semafor Capital. Bez dát a bez závislostí.",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}

@@ -1,0 +1,23 @@
+# Strážca verejného repozitára: zastaví zmenu, ktorá by zverejnila dáta.
+name: guard
+on:
+  push:
+  pull_request:
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Žiadne dátové súbory
+        run: |
+          if git ls-files | grep -Ei '\.(csv|xlsx?|parquet)$'; then
+            echo "::error::Dátové súbory nepatria do verejného repozitára."; exit 1
+          fi
+      - name: Žiadne ISIN, čísla účtov IBKR ani tokeny
+        run: |
+          if git grep -nE '\b[A-Z]{2}[A-Z0-9]{9}[0-9]\b|\bU[0-9]{7,8}\b|github_pat_|ghp_[A-Za-z0-9]{20,}' -- . ':!.github/workflows/guard.yml'; then
+            echo "::error::Našiel sa ISIN, číslo účtu alebo token."; exit 1
+          fi
+      - name: Testy
+        run: npm test

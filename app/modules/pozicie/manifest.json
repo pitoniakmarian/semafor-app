@@ -1,0 +1,12 @@
+{
+  "id": "pozicie",
+  "nazov": "Pozície",
+  "menu": { "mobil": "Pozície", "pc": "Pozície" },
+  "obrazovky": ["zoznam EIC + IBKR s filtrom účet / úloha / trieda a voliteľnými stĺpcami", "detail pozície: loty, história, zápisy"],
+  "cita_z_jadra": ["derived/pozicie.json", "derived/loty.json", "config/instruments.json"],
+  "zapisuje": [],
+  "planovane_ulohy": [],
+  "upozornenia": ["prekročený limit P2 (zastaví prílev, nespúšťa predaj)", "blíži sa 1 rok držby lotu"],
+  "do_snapshotu": ["váhy v %", "úlohy", "dátumy nákupov", "dni do 1 roka"],
+  "testy": ["váha v celku", "limit P2", "kusy < 1 rok", "dátum, keď je celá pozícia nad 1 rok"]
+}

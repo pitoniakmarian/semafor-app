@@ -1,0 +1,20 @@
+# Dáta sem nikdy nepatria (sú v semafor-data)
+*.csv
+*.xlsx
+*.xls
+data/
+exports/
+snapshot*/
+
+# Tajomstvá
+.env
+.env.*
+*token*
+*secret*
+
+# Systém a editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+node_modules/

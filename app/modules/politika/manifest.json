@@ -1,0 +1,12 @@
+{
+  "id": "politika",
+  "nazov": "Politika",
+  "menu": { "mobil": "Politika", "pc": "Politika" },
+  "obrazovky": ["aktuálne znenie (len na čítanie)", "parametre a história verzií", "panel súladu: čo je dnes mimo pravidiel"],
+  "cita_z_jadra": ["config/policy/", "derived/sulad.json"],
+  "zapisuje": [],
+  "planovane_ulohy": [],
+  "upozornenia": ["porušenie P1 až P3"],
+  "do_snapshotu": ["verzia politiky", "porušenia"],
+  "testy": ["P1 každá pozícia IBKR má práve jednu úlohu", "P2 limity", "P3 pásmo cash"]
+}

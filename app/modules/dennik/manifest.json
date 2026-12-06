@@ -1,0 +1,12 @@
+{
+  "id": "dennik",
+  "nazov": "Denník a demo",
+  "menu": { "mobil": "Zápis", "pc": "Denník" },
+  "obrazovky": ["rýchly nápad (~15 s): ticker, smer, veta", "plný zápis (~60 s): formulár podľa typu a úlohy", "zoznam zápisov", "revízia s verdiktom"],
+  "cita_z_jadra": ["config/policy/aktualna.json", "derived/pozicie.json", "derived/dennik_vysledky.json"],
+  "zapisuje": ["journal/entries/"],
+  "planovane_ulohy": ["zmrazenie vstupnej ceny: close prvého obchodného dňa po plnom zápise (vo večernom importe)"],
+  "upozornenia": ["uplynul horizont zápisu"],
+  "do_snapshotu": ["otvorené zápisy"],
+  "testy": ["vstupná cena", "nadvýnos v mene titulu aj v EUR", "oprava = nová verzia s dôvodom a flagom"]
+}

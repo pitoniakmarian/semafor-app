@@ -1,0 +1,17 @@
+{
+  "verzia": 1,
+  "moduly": [
+    { "id": "prehlad",      "nazov": "Prehľad",               "faza": 1, "zapnuty": true  },
+    { "id": "pozicie",      "nazov": "Pozície",               "faza": 1, "zapnuty": true  },
+    { "id": "dennik",       "nazov": "Denník a demo",         "faza": 1, "zapnuty": true  },
+    { "id": "politika",     "nazov": "Politika",              "faza": 1, "zapnuty": true  },
+    { "id": "snapshot",     "nazov": "Snapshot pre Claude",   "faza": 1, "zapnuty": true  },
+    { "id": "data",         "nazov": "Dáta a importy",        "faza": 1, "zapnuty": true  },
+    { "id": "vykonnost",    "nazov": "Výkonnosť",             "faza": 2, "zapnuty": false },
+    { "id": "nove-peniaze", "nazov": "Kam s novými peniazmi", "faza": 2, "zapnuty": false },
+    { "id": "rytmus",       "nazov": "Kontrolný rytmus",      "faza": 2, "zapnuty": false },
+    { "id": "prekrytie",    "nazov": "Prekrytie",             "faza": 2, "zapnuty": false },
+    { "id": "semafor",      "nazov": "Semafor režimov",       "faza": 3, "zapnuty": false },
+    { "id": "faktory",      "nazov": "Faktory",               "faza": 4, "zapnuty": false }
+  ]
+}

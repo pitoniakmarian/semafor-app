@@ -1,0 +1,41 @@
+# Nasadenie na GitHub Pages: vetva main na koreň, vetva test na /test/.
+# Verejný repozitár, preto minúty Actions nič nestoja.
+name: pages
+on:
+  push:
+    branches: [main, test]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, path: ostra }
+      - uses: actions/checkout@v4
+        continue-on-error: true   # vetva test zatiaľ nemusí existovať
+        with: { ref: test, path: test }
+      - name: Zostavenie stránky
+        run: |
+          mkdir -p _site
+          rsync -a --exclude '.git' --exclude '.github' --exclude 'tests' --exclude 'docs' ostra/ _site/
+          if [ -d test ]; then
+            rsync -a --exclude '.git' --exclude '.github' --exclude 'tests' --exclude 'docs' test/ _site/test/
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _site }
+      - id: deployment
+        uses: actions/deploy-pages@v4

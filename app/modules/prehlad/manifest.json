@@ -1,0 +1,12 @@
+{
+  "id": "prehlad",
+  "nazov": "Prehľad",
+  "menu": { "mobil": "Prehľad", "pc": "Prehľad" },
+  "obrazovky": ["domov: horný pás (NAV celku, EIC, IBKR, cash vs. pásmo P3, semafor, dátum importu), graf Hodnota/Výkonnosť, fronta „treba urobiť“"],
+  "cita_z_jadra": ["derived/ocenenie.json", "derived/fronta.json", "imports/runs/posledny.json"],
+  "zapisuje": [],
+  "planovane_ulohy": [],
+  "upozornenia": ["zastaraný import"],
+  "do_snapshotu": [],
+  "testy": ["fronta obsahuje zápisy na vyhodnotenie, výročia lotov, porušenia limitov, zastaraný import"]
+}
