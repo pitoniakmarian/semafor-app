@@ -39,3 +39,24 @@ a { color: #6cb6ff; }
 .stitok.zle { background: var(--chyba); color: #fff; font-size: .75rem; padding: .05rem .4rem; border-radius: .3rem; }
 .kontroly, .chyby { padding-left: 1.1rem; margin: .4rem 0; }
 .varovanie { color: #f5a524; }
+/* Denník */
+.pole { display: grid; gap: .2rem; min-width: 0; }
+#dennik input, #dennik select, #dennik textarea { width: 100%; min-width: 0; max-width: 100%; }
+#dennik input[type=checkbox] { width: auto; }
+#dennik form, #dennik fieldset { min-width: 0; }
+.pole > span:first-child { font-size: .9rem; color: var(--jemne); }
+select, textarea { font: inherit; padding: .7rem; border-radius: .5rem; border: 1px solid #444; background: #1c1c1c; color: var(--text); }
+textarea { resize: vertical; }
+.prepinac { display: flex; flex-wrap: wrap; gap: .3rem; }
+.prepinac button { flex: 1 1 auto; padding: .55rem .6rem; }
+.prepinac button.zvoleny { background: var(--akcent); }
+fieldset.falzifikator { border: 1px solid #333; border-radius: .6rem; display: grid; gap: .5rem; padding: .6rem; }
+fieldset.falzifikator legend { color: var(--jemne); font-size: .9rem; padding: 0 .3rem; }
+.riadok { display: flex; gap: .4rem; align-items: center; }
+.riadok > * { flex: 1 1 auto; min-width: 0; }
+.riadok .uzke { flex: 0 0 5rem; }
+.riadok > span { flex: 0 0 auto; }
+.zaskrtnutie { display: flex; gap: .4rem; align-items: center; }
+.karta.zapis.demo { border-left: 4px solid #6cb6ff; }
+.karta.zapis.realny { border-left: 4px solid var(--akcent); }
+table.vysledok td:first-child { color: var(--jemne); }

@@ -1,12 +1,38 @@
 {
   "id": "dennik",
   "nazov": "Denník a demo",
-  "menu": { "mobil": "Zápis", "pc": "Denník" },
-  "obrazovky": ["rýchly nápad (~15 s): ticker, smer, veta", "plný zápis (~60 s): formulár podľa typu a úlohy", "zoznam zápisov", "revízia s verdiktom"],
-  "cita_z_jadra": ["config/policy/aktualna.json", "derived/pozicie.json", "derived/dennik_vysledky.json"],
-  "zapisuje": ["journal/entries/"],
-  "planovane_ulohy": ["zmrazenie vstupnej ceny: close prvého obchodného dňa po plnom zápise (vo večernom importe)"],
-  "upozornenia": ["uplynul horizont zápisu"],
-  "do_snapshotu": ["otvorené zápisy"],
-  "testy": ["vstupná cena", "nadvýnos v mene titulu aj v EUR", "oprava = nová verzia s dôvodom a flagom"]
+  "menu": {
+    "mobil": "Zápis",
+    "pc": "Denník"
+  },
+  "obrazovky": [
+    "rýchly nápad (~15 s): reálny/demo, ticker, smer, veta (41a)",
+    "plný zápis (~60 s): časť fondu, úloha a jej test z politiky, téza, štruktúrovaný falzifikátor, horizont s limitom úlohy, benchmark, veľkosť s limitmi P2, Hedge, spätný zápis (41b, 41f, 41g)",
+    "zoznam zápisov s vstupom, výnosom v EUR aj v mene titulu, nadvýnosom a stavom falzifikátora (41c, 41d, 41g)",
+    "revízia s verdiktom a oprava ako nová verzia (41e, 41h)"
+  ],
+  "cita_z_jadra": [
+    "config/policy/policy_v1.json",
+    "derived/jadro/instrumenty.json",
+    "derived/jadro/stav_brokera.json",
+    "derived/dennik_vysledky.json"
+  ],
+  "zapisuje": [
+    "journal/entries/<RRRR>/<id>-v<n>.json (len nové súbory; formát v semafor-data journal/README.md)"
+  ],
+  "planovane_ulohy": [
+    "prepočet po zápise (prepocet.yml) a večerný import: vstup = close prvého obchodného dňa po plnom zápise, potom zmrazený; výnosy a falzifikátor do derived/dennik_vysledky.json"
+  ],
+  "upozornenia": [
+    "uplynul horizont zápisu (v zozname; vo fronte s úlohou 50a)"
+  ],
+  "do_snapshotu": [
+    "otvorené zápisy"
+  ],
+  "testy": [
+    "zápis a verzie (doplnenie, oprava s dôvodom a flagom, revízia s verdiktom)",
+    "úlohy, horizont a limity P2 z politiky",
+    "zápis len ako nový súbor (bez sha, existujúci odmietnutý)",
+    "vstupná cena, výnos a falzifikátor: testy v semafor-data tests/dennik.test.js"
+  ]
 }
