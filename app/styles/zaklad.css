@@ -1,0 +1,22 @@
+:root { color-scheme: light dark; --pozadie: #111; --text: #eee; --jemne: #9a9a9a; --akcent: #2e9b4f; --chyba: #e5484d; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--pozadie); color: var(--text); }
+.pas { display: flex; gap: .6rem; align-items: baseline; padding: calc(.7rem + env(safe-area-inset-top)) 1rem .7rem; border-bottom: 1px solid #2a2a2a; }
+.obsah { padding: 1rem; max-width: 42rem; margin: 0 auto; }
+h1 { font-size: 1.35rem; margin: .2rem 0 .8rem; }
+h2 { font-size: 1.1rem; margin: 1.4rem 0 .5rem; }
+.jemne { color: var(--jemne); font-size: .9rem; }
+.stitok.test { background: #b7791f; color: #111; font-size: .75rem; font-weight: 700; padding: .05rem .4rem; border-radius: .3rem; }
+.chyba { color: var(--chyba); }
+.ok { color: var(--akcent); }
+form { display: grid; gap: .6rem; margin: 1rem 0; }
+input { font: inherit; padding: .7rem; border-radius: .5rem; border: 1px solid #444; background: #1c1c1c; color: var(--text); }
+button { font: inherit; padding: .7rem 1rem; border-radius: .5rem; border: 0; background: var(--akcent); color: #fff; }
+button.druhe { background: #333; }
+button:disabled { opacity: .6; }
+.tlacidla { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.2rem; }
+table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+th, td { text-align: left; padding: .35rem .4rem; border-bottom: 1px solid #2a2a2a; }
+td:last-child, th:last-child { text-align: right; }
+.moduly { padding-left: 1.1rem; }
+a { color: #6cb6ff; }
