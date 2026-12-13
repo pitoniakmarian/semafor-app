@@ -23,6 +23,7 @@ app/core/                shell: prihlásenie tokenom, GitHub API, menu, načíta
 app/modules/registry.json  zoznam modulov a ich zapnutie
 app/modules/<modul>/     obrazovky modulu + manifest.json
 app/styles/              spoločný vzhľad
+app/ikony/               ikony pre plochu mobilu
 docs/KONTRAKT_MODULU.md  pravidlá pre nový modul
 tests/                   testy (node:test, bez knižníc)
 .github/workflows/       nasadenie na Pages, strážca dát
