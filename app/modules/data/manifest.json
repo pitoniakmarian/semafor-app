@@ -1,12 +1,35 @@
 {
   "id": "data",
   "nazov": "Dáta a importy",
-  "menu": { "mobil": "Dáta", "pc": "Dáta a importy" },
-  "obrazovky": ["stav importov a chyby", "nahratie EIC CSV (raz mesačne)", "mapovanie inštrumentov"],
-  "cita_z_jadra": ["imports/runs/", "config/instruments.json"],
-  "zapisuje": ["imports/raw/eic/", "config/instruments.json"],
+  "menu": {
+    "mobil": "Dáta",
+    "pc": "Dáta a importy"
+  },
+  "obrazovky": [
+    "stav importov: posledný beh, výsledok kontrol a text chyby každého zdroja; súbory jadra",
+    "nahratie EIC CSV (raz mesačne, 45b)",
+    "mapovanie inštrumentov (45c)"
+  ],
+  "cita_z_jadra": [
+    "imports/runs/posledny.json",
+    "imports/runs/<zdroj>-<dátum>.json",
+    "derived/jadro/",
+    "config/instruments.json"
+  ],
+  "zapisuje": [
+    "imports/raw/eic/",
+    "config/instruments.json"
+  ],
   "planovane_ulohy": [],
-  "upozornenia": ["chyba importu", "nesúlad kusov s brokerom"],
-  "do_snapshotu": ["dátum posledného importu"],
-  "testy": ["kusy z transakcií = kusy u brokera"]
+  "upozornenia": [
+    "chyba importu",
+    "nesúlad kusov s brokerom"
+  ],
+  "do_snapshotu": [
+    "dátum posledného importu"
+  ],
+  "testy": [
+    "kusy z transakcií = kusy u brokera (semafor-data)",
+    "stav zdroja: posledný beh, kontroly, text chyby sťahovania aj kontroly (45a, 45d)"
+  ]
 }

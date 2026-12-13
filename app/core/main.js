@@ -5,27 +5,31 @@
 //   github    čítanie súborov v semafor-data cez GitHub REST API (github.js)
 //   env       ostrá verzia číta vetvu "main", verzia pod /test/ číta vetvu "test" (env.js)
 //   jadro     načítanie derived/jadro/*.json (jadro.js)
+//   behy      záznamy behov importu imports/runs/ (behy.js)
 //   registry  app/modules/registry.json, menu zapnutých modulov
 //
-// Moduly medzi sebou nekomunikujú; čítajú len dáta jadra (derived/, config/ v semafor-data)
-// a zapisujú len do vlastných záznamov. Obrazovky modulov pribudnú v ďalších úlohách.
+// Moduly medzi sebou nekomunikujú; čítajú len dáta jadra (derived/, config/, imports/runs/ v semafor-data)
+// a zapisujú len do vlastných záznamov. Modul s obrazovkou má v registri "obrazovka": true a súbor
+// app/modules/<id>/obrazovka.js s funkciou vykresli({ el, data }) → prvky obrazovky.
 
 import { prostredie } from './env.js';
 import { klient } from './github.js';
 import { nacitajJadro } from './jadro.js';
+import { nacitajBehy } from './behy.js';
+import { el } from './dom.js';
 import * as auth from './auth.js';
 
-const app = document.getElementById('app');
-const stav = { env: null, gh: null, jadro: null, moduly: [], expiracia: null };
+const SUBOR_POLITIKY = 'config/policy/policy_v1.json';
 
-function el(tag, attrs = {}, ...deti) {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === 'onclick' || k === 'onsubmit') e[k] = v;
-    else if (v !== null && v !== undefined && v !== false) e.setAttribute(k, v === true ? '' : v);
-  }
-  for (const d of deti.flat()) if (d !== null && d !== undefined && d !== false) e.append(d);
-  return e;
+const app = document.getElementById('app');
+const stav = { env: null, gh: null, jadro: null, behy: null, policy: null, moduly: [], expiracia: null, aktivny: null };
+
+function menu() {
+  if (!stav.jadro || !stav.moduly.length) return null;
+  return el('nav', { class: 'menu' }, stav.moduly.map((m) => el('button', {
+    class: m.id === stav.aktivny ? 'aktivny' : '', 'data-modul': m.id,
+    onclick: () => zobrazModul(m.id),
+  }, m.menu ?? m.nazov)));
 }
 
 function obrazovka(...obsah) {
@@ -34,10 +38,10 @@ function obrazovka(...obsah) {
       el('strong', {}, 'Semafor'),
       stav.env?.test ? el('span', { class: 'stitok test' }, 'TEST') : null,
       stav.env ? el('span', { class: 'jemne' }, `dáta: ${stav.env.repo} / ${stav.env.vetva}`) : null),
-    el('section', { class: 'obsah' }, ...obsah));
+    el('section', { class: 'obsah' }, ...obsah),
+    menu());
 }
 
-const datumSk = (iso) => (iso ? new Date(iso).toLocaleString('sk-SK', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
 
 // ---------- Zadanie tokenu ----------
 function obrazovkaTokenu(chyba = null) {
@@ -78,13 +82,21 @@ function obrazovkaTokenu(chyba = null) {
   pole.focus();
 }
 
-// ---------- Načítanie jadra ----------
+// ---------- Načítanie dát ----------
 async function nacitajAZobraz() {
-  obrazovka(el('p', {}, 'Načítavam jadro dát…'));
+  obrazovka(el('p', {}, 'Načítavam dáta…'));
   try {
-    stav.jadro = await nacitajJadro(stav.gh);
-    window.semafor = stav; // pre moduly a ladenie; dáta sú len v pamäti
-    obrazovkaPrehladuDat();
+    const [jadro, behy, policy] = await Promise.all([
+      nacitajJadro(stav.gh),
+      nacitajBehy(stav.gh).catch((e) => {
+        if (e.druh === 'token' || e.druh === 'siet') throw e;
+        return { posledny: null, zdroje: {}, chyba: e.message };
+      }),
+      stav.gh.text(SUBOR_POLITIKY).then(JSON.parse).catch(() => null),
+    ]);
+    Object.assign(stav, { jadro, behy, policy });
+    window.semafor = stav; // pre ladenie; dáta sú len v pamäti
+    await zobrazModul(stav.aktivny ?? stav.moduly.find((m) => m.obrazovka)?.id ?? null);
   } catch (e) {
     if (e.druh === 'token' || e.druh === 'pristup') return obrazovkaTokenu(e.message);
     obrazovka(el('p', { class: 'chyba', role: 'alert' }, e.message || String(e)),
@@ -93,31 +105,28 @@ async function nacitajAZobraz() {
   }
 }
 
-function obrazovkaPrehladuDat() {
-  const { prehlad, zmena } = stav.jadro;
-  const chyby = prehlad.filter((p) => p.chyba);
-  obrazovka(
-    el('h1', {}, 'Dáta načítané'),
-    el('p', { id: 'stav-jadra', class: chyby.length ? 'chyba' : 'ok' },
-      chyby.length ? `Jadro: ${chyby.length} z ${prehlad.length} súborov sa nepodarilo načítať.`
-        : `Jadro: ${prehlad.length} súborov načítaných.`),
-    el('p', { class: 'jemne' }, 'Posledná zmena jadra: ', datumSk(zmena?.datum), zmena ? ` (${zmena.sprava})` : ''),
-    stav.expiracia ? el('p', { class: 'jemne' }, 'Token platí do: ', stav.expiracia) : null,
-    el('table', { id: 'subory-jadra' },
-      el('thead', {}, el('tr', {}, el('th', {}, 'Súbor'), el('th', {}, 'Záznamy'))),
-      el('tbody', {}, prehlad.map((p) => el('tr', {},
-        el('td', {}, `${p.nazov}.json`),
-        el('td', { class: p.chyba ? 'chyba' : '' }, p.chyba ? p.chyba : String(p.zaznamy)))))),
-    el('h2', {}, 'Moduly'),
-    el('ul', { class: 'moduly' }, stav.moduly.map((m) => el('li', {}, m.nazov, el('span', { class: 'jemne' }, ' — pripravuje sa')))),
-    el('div', { class: 'tlacidla' },
-      el('button', { onclick: nacitajAZobraz }, 'Obnoviť'),
-      el('button', { class: 'druhe', onclick: odhlasit }, 'Zmazať token z tohto zariadenia')));
+const spodok = () => el('div', { class: 'tlacidla' },
+  el('button', { onclick: nacitajAZobraz }, 'Obnoviť'),
+  el('button', { class: 'druhe', onclick: odhlasit }, 'Zmazať token z tohto zariadenia'),
+  stav.expiracia ? el('p', { class: 'jemne' }, 'Token GitHubu platí do: ', stav.expiracia) : null);
+
+async function zobrazModul(id) {
+  stav.aktivny = id;
+  const m = stav.moduly.find((x) => x.id === id);
+  if (!m) return obrazovka(el('p', {}, 'Žiadny modul s obrazovkou.'), spodok());
+  if (!m.obrazovka) return obrazovka(el('h1', {}, m.nazov), el('p', { class: 'jemne' }, 'Pripravuje sa.'), spodok());
+  try {
+    const modul = await import(`../modules/${m.id}/obrazovka.js`);
+    const data = { jadro: stav.jadro, behy: stav.behy, policy: stav.policy, env: stav.env };
+    obrazovka(...modul.vykresli({ el, data }), spodok());
+  } catch (e) {
+    obrazovka(el('h1', {}, m.nazov), el('p', { class: 'chyba', role: 'alert' }, `Obrazovku sa nepodarilo zobraziť: ${e.message || e}`), spodok());
+  }
 }
 
 function odhlasit() {
   auth.zmazToken();
-  stav.gh = null; stav.jadro = null; window.semafor = undefined;
+  stav.gh = null; stav.jadro = null; stav.behy = null; stav.policy = null; window.semafor = undefined;
   obrazovkaTokenu();
 }
 
@@ -127,6 +136,10 @@ async function start() {
   try {
     const reg = await (await fetch('app/modules/registry.json', { cache: 'no-store' })).json();
     stav.moduly = reg.moduly.filter((m) => m.zapnuty);
+    // názov v menu z manifestu (mobil); bez manifestu názov z registra
+    await Promise.all(stav.moduly.map(async (m) => {
+      try { m.menu = (await (await fetch(`app/modules/${m.id}/manifest.json`, { cache: 'no-store' })).json()).menu?.mobil; } catch { /* názov z registra */ }
+    }));
   } catch { stav.moduly = []; }
 
   const token = auth.nacitajToken();

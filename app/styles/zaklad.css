@@ -20,3 +20,22 @@ th, td { text-align: left; padding: .35rem .4rem; border-bottom: 1px solid #2a2a
 td:last-child, th:last-child { text-align: right; }
 .moduly { padding-left: 1.1rem; }
 a { color: #6cb6ff; }
+/* menu modulov (spodok obrazovky) */
+.menu { position: sticky; bottom: 0; display: flex; overflow-x: auto; gap: .3rem; padding: .5rem .5rem calc(.5rem + env(safe-area-inset-bottom)); background: #161616; border-top: 1px solid #2a2a2a; }
+.menu button { flex: 1 0 auto; background: transparent; color: var(--jemne); padding: .5rem .6rem; font-size: .9rem; }
+.menu button.aktivny { color: var(--text); background: #262626; }
+/* Prehľad */
+.horny-pas { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .5rem; margin: .2rem 0 .6rem; }
+.dlazdica { display: flex; flex-direction: column; gap: .1rem; padding: .6rem .7rem; background: #1c1c1c; border-radius: .6rem; }
+.dlazdica strong { font-size: 1.2rem; }
+.dlazdica.mimo strong { color: #f5a524; }
+.fronta { list-style: none; padding: 0; display: grid; gap: .5rem; }
+.fronta li { padding: .6rem .7rem; border-radius: .5rem; background: #1c1c1c; border-left: 4px solid #f5a524; }
+.fronta li.chyba { border-left-color: var(--chyba); color: var(--text); }
+/* Dáta */
+.karta { background: #1c1c1c; border-radius: .6rem; padding: .2rem .8rem .6rem; margin: .7rem 0; }
+.karta h2 { margin-top: .6rem; }
+.stitok.ok { background: var(--akcent); color: #fff; font-size: .75rem; padding: .05rem .4rem; border-radius: .3rem; }
+.stitok.zle { background: var(--chyba); color: #fff; font-size: .75rem; padding: .05rem .4rem; border-radius: .3rem; }
+.kontroly, .chyby { padding-left: 1.1rem; margin: .4rem 0; }
+.varovanie { color: #f5a524; }
