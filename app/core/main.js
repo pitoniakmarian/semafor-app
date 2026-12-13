@@ -11,6 +11,7 @@
 // Moduly medzi sebou nekomunikujú; čítajú len dáta jadra (derived/, config/, imports/runs/ v semafor-data)
 // a zapisujú len do vlastných záznamov. Modul s obrazovkou má v registri "obrazovka": true a súbor
 // app/modules/<id>/obrazovka.js s funkciou vykresli({ el, data }) → prvky obrazovky.
+// data.gh je klient GitHubu: modul ním číta a zakladá len vlastné záznamy (Denník: journal/entries/, nikdy prepis).
 
 import { prostredie } from './env.js';
 import { klient } from './github.js';
@@ -117,7 +118,7 @@ async function zobrazModul(id) {
   if (!m.obrazovka) return obrazovka(el('h1', {}, m.nazov), el('p', { class: 'jemne' }, 'Pripravuje sa.'), spodok());
   try {
     const modul = await import(`../modules/${m.id}/obrazovka.js`);
-    const data = { jadro: stav.jadro, behy: stav.behy, policy: stav.policy, env: stav.env };
+    const data = { jadro: stav.jadro, behy: stav.behy, policy: stav.policy, env: stav.env, gh: stav.gh };
     obrazovka(...modul.vykresli({ el, data }), spodok());
   } catch (e) {
     obrazovka(el('h1', {}, m.nazov), el('p', { class: 'chyba', role: 'alert' }, `Obrazovku sa nepodarilo zobraziť: ${e.message || e}`), spodok());

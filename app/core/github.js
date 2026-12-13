@@ -57,6 +57,28 @@ export function klient({ token, vlastnik, repo, vetva, fetchFn = globalThis.fetc
       const odp = await ziadost(obsah(cesta), 'application/vnd.github.raw+json', cesta);
       return odp.text();
     },
+    // Založí NOVÝ súbor (zápis do denníka). Bez `sha`, takže GitHub existujúci súbor odmietne (422):
+    // uložený zápis sa cez appku nedá prepísať (úloha 41e).
+    async vytvor(cesta, text, sprava) {
+      const bajty = new TextEncoder().encode(text);
+      let bin = '';
+      for (const b of bajty) bin += String.fromCharCode(b);
+      let odp;
+      try {
+        odp = await fetchFn(obsah(cesta).replace(/\?ref=.*$/, ''), {
+          method: 'PUT',
+          headers: { ...hlavicky('application/vnd.github+json'), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: sprava, content: btoa(bin), branch: vetva }),
+        });
+      } catch (e) {
+        throw new ChybaGitHub('siet', 'Bez spojenia s GitHubom. Zápis sa neuložil.');
+      }
+      if (odp.status === 422 || odp.status === 409) throw new ChybaGitHub('existuje', `Súbor ${cesta} už existuje. Uložený zápis sa neprepisuje; oprava je nová verzia.`, odp.status);
+      if (odp.status === 403) throw new ChybaGitHub('limit', 'GitHub zápis odmietol: token potrebuje právo Contents: Read and write.', odp.status);
+      if (!odp.ok) throw chybaZOdpovede(odp.status, cesta);
+      const data = await odp.json();
+      return { cesta, commit: data?.commit?.sha ?? null };
+    },
     // Posledný commit, ktorý zmenil cestu (na dátum posledného importu).
     async poslednaZmena(cesta) {
       const url = `${API}/repos/${vlastnik}/${repo}/commits?path=${encodeURIComponent(cesta)}&sha=${encodeURIComponent(vetva)}&per_page=1`;

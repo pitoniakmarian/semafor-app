@@ -3,7 +3,7 @@
   "moduly": [
     { "id": "prehlad",      "nazov": "Prehľad",               "faza": 1, "zapnuty": true, "obrazovka": true },
     { "id": "pozicie",      "nazov": "Pozície",               "faza": 1, "zapnuty": true  },
-    { "id": "dennik",       "nazov": "Denník a demo",         "faza": 1, "zapnuty": true  },
+    { "id": "dennik",       "nazov": "Denník a demo",         "faza": 1, "zapnuty": true, "obrazovka": true },
     { "id": "politika",     "nazov": "Politika",              "faza": 1, "zapnuty": true  },
     { "id": "snapshot",     "nazov": "Snapshot pre Claude",   "faza": 1, "zapnuty": true  },
     { "id": "data",         "nazov": "Dáta a importy",        "faza": 1, "zapnuty": true, "obrazovka": true },
