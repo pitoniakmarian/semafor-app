@@ -1,7 +1,7 @@
 // Obrazovka Pozície (úlohy 42a–42d): zoznam EIC + IBKR s váhou v celku, úlohou, limitom P2,
 // 1 rokom držby a nerealizovaným ziskom; po ťuknutí loty pozície.
 // Čísla sú z derived/pozicie.json (semafor-data, rovnaký výpočet ako snapshot pre Claude).
-import { SUBOR_POZICII, VSETKO, chybaSuboru, moznostiFiltra, filtruj, sucet, textUlohy, oznaceniaP2, suhrnP2, textRoka } from './vypocet.js';
+import { SUBOR_POZICII, VSETKO, chybaSuboru, moznostiFiltra, filtruj, sucet, textUlohy, porusenia, suhrnP2, textRoka, textVynosu } from './vypocet.js';
 import { eur, pct, cislo, datum } from '../../core/format.js';
 
 const filter = { cast: VSETKO, uloha: VSETKO, trieda: VSETKO, lenP2: false };
@@ -46,41 +46,41 @@ function zobraz(el, obal, d) {
     el('h1', {}, 'Pozície'),
     el('p', { class: 'jemne', id: 'pozicie-datum' }, `Celok ${eur(d.celok)} · `, dni.map(([c, x]) => `${c} k ${datum(x)}`).join(', ')),
     p2.length
-      ? el('div', { class: 'p2-suhrn', id: 'p2-suhrn' }, el('strong', {}, 'Nad limitom P2'),
+      ? el('div', { class: 'p2-suhrn', id: 'p2-suhrn' }, el('strong', {}, 'Mimo limitov politiky'),
         el('ul', {}, p2.map((t) => el('li', {}, t))),
-        el('div', { class: 'jemne' }, `Prekročenie ${d.p2?.prekrocenie ?? 'zastaví prílev, nespúšťa predaj'}.`))
-      : el('p', { class: 'ok jemne', id: 'p2-suhrn' }, '✓ Žiadna pozícia nad limitom P2.'),
+        el('div', { class: 'jemne' }, `Prekročenie P2 ${d.p2?.prekrocenie ?? 'zastaví prílev, nespúšťa predaj'}.`))
+      : null,
     el('div', { class: 'filtre' },
       vyber('cast', 'Časť', moznosti.cast),
       vyber('uloha', 'Úloha', moznosti.uloha),
       vyber('trieda', 'Trieda', moznosti.trieda),
       el('label', { class: 'zaskrtnutie' },
         el('input', { type: 'checkbox', id: 'filter-p2', checked: filter.lenP2, onchange: (ev) => { filter.lenP2 = ev.target.checked; prekresli(); } }),
-        'len nad limitom P2')),
+        'len mimo limitov (P2, P3)')),
     el('p', { class: 'jemne', id: 'pozicie-sucet' },
       `${s.pocet} pozícií · ${eur(s.hodnota_eur)} · ${pct(s.vaha_celok)} celku · nerealizovaný zisk ${znamienko(s.zisk_eur, (n) => eur(n))}`),
-    el('div', { class: 'zoznam-pozicii' }, vybrane.map((p) => karta(el, p, prekresli))),
-    el('p', { class: 'jemne' }, 'Úloha: IBKR podľa P1, EIC podľa P1b. Zisk = hodnota − nákupná cena lotov v EUR (kurz dňa nákupu, bez poplatkov). '
+    el('div', { class: 'zoznam-pozicii' }, vybrane.map((p) => karta(el, p, d, prekresli))),
+    el('p', { class: 'jemne' }, 'Úloha: IBKR podľa P1, EIC podľa P1b. Zisk = hodnota − nákupná cena lotov v EUR (kurz dňa nákupu, bez poplatkov); p. a. = ročný výnos otvorených lotov vážený peniazmi, len pri priemernej držbe aspoň 1 rok. '
       + 'Pripísané akcie IBKR: nákupná cena = hodnota v deň pripísania. EIC: loty FIFO (17a).'));
 }
 
-function karta(el, p, prekresli) {
+function karta(el, p, d, prekresli) {
   const kluc = `${p.cast}|${p.isin ?? 'cash'}`;
   const otvorena = otvorene.has(kluc);
   const prepni = () => { if (otvorena) otvorene.delete(kluc); else otvorene.add(kluc); prekresli(); };
-  const p2 = oznaceniaP2(p, pct);
-  return el('div', { class: `karta pozicia${p.nad_limitom_p2 ? ' nad-limitom' : ''}`, 'data-kluc': kluc },
+  const p2 = porusenia(p, d, pct);
+  return el('div', { class: `karta pozicia${p2.length ? ' nad-limitom' : ''}`, 'data-kluc': kluc },
     el('button', { class: 'hlavicka-pozicie', onclick: prepni, 'aria-expanded': otvorena ? 'true' : 'false' },
       el('span', {}, el('strong', {}, p.ticker), ' ', el('span', { class: 'jemne' }, p.cast)),
       el('strong', {}, pct(p.vaha_celok))),
     el('div', { class: 'jemne' }, p.nazov),
     el('div', {}, textUlohy(p), el('span', { class: 'jemne' }, ` · ${p.trieda ?? '?'}`)),
     el('div', { class: 'riadok-cisel' },
-      el('span', {}, eur(p.hodnota_eur)),
+      el('span', {}, eur(p.hodnota_eur), p.isin ? el('span', { class: 'jemne' }, ` · ${cislo(p.kusy, 3)} ks`) : null),
       p.isin ? el('span', { class: triedaZisku(p.nerealizovany_zisk_eur) },
-        znamienko(p.nerealizovany_zisk_eur, (n) => eur(n)), ' ', el('span', { class: 'jemne' }, `(${znamienko(p.nerealizovany_zisk_pct, (n) => pct(n))})`)) : null),
-    p2.length ? el('div', { class: 'p2' }, p2.map((x) => el('span', { class: `stitok ${x.nad ? 'zle' : 'ok'}` }, x.text))) : null,
-    p.isin ? el('div', { class: 'jemne' }, textRoka(p, { cislo, datum }), p.kusy_loty_sedia === false ? el('span', { class: 'chyba' }, ' · kusy lotov nesedia s brokerom') : null) : null,
+        znamienko(p.nerealizovany_zisk_eur, (n) => eur(n)), ' ', el('span', { class: 'jemne' }, `(${textVynosu(p, pct)})`)) : null),
+    p2.length ? el('div', { class: 'p2' }, p2.map((t) => el('span', { class: 'stitok zle' }, t))) : null,
+    p.isin ? el('div', { class: 'jemne' }, textRoka(p, { pct, datum }), p.kusy_loty_sedia === false ? el('span', { class: 'chyba' }, ' · kusy lotov nesedia s brokerom') : null) : null,
     otvorena && p.isin ? loty(el, p) : null);
 }
 
