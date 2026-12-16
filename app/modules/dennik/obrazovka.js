@@ -25,19 +25,22 @@ export function vykresli({ el, data }) {
   const koren = el('div', { id: 'dennik' });
   const s = { rezim: 'napad', zapisy: [], vysledky: null, nacitane: false, chyba: null, sprava: null, uklada: false, uprava: null };
 
-  const najdiInstrument = (ticker) => {
-    const t = String(ticker ?? '').trim().toUpperCase();
-    return t ? instrumenty.find((i) => [i.ticker_ibkr, i.ticker_eic].some((k) => k && k.toUpperCase() === t)) ?? null : null;
+  // Katalóg titulov na našepkávanie: jadro + benchmark fondu + doterajšie zápisy (ticker ↔ ISIN).
+  const kat = () => M.katalog({ instrumenty, benchmark: M.benchmarkFondu(s.cenyConfig), zapisy: s.zapisy });
+  const najdiInstrument = (hodnota) => {
+    const k = M.najdiTitul(kat(), hodnota);
+    return k ? { ...k, trieda_aktiv: instrumenty.find((i) => i.isin === k.isin)?.trieda_aktiv ?? null } : null;
   };
   const vysledok = (id) => s.vysledky?.zapisy?.find((v) => v.id === id) ?? null;
 
   async function obnov() {
     try {
-      const [zapisy, vysledky] = await Promise.all([
+      const [zapisy, vysledky, cenyConfig] = await Promise.all([
         nacitajZapisy(gh),
         gh.text(VYSLEDKY).then(JSON.parse).catch(() => null),
+        gh.text('config/ceny.json').then(JSON.parse).catch(() => null),
       ]);
-      Object.assign(s, { zapisy, vysledky, nacitane: true, chyba: null });
+      Object.assign(s, { zapisy, vysledky, cenyConfig, nacitane: true, chyba: null });
     } catch (e) { s.chyba = e.message || String(e); s.nacitane = true; }
     prekresli();
   }
@@ -84,12 +87,13 @@ export function vykresli({ el, data }) {
   // ---------- plný zápis (41b, 41f, 41g); aj doplnenie nápadu a oprava ----------
   function novyFormPlny(z = null) {
     const f = z?.falzifikator ?? {};
+    const bf = M.benchmarkFondu(s.cenyConfig);    // predvolený benchmark = benchmark fondu (FCRN)
     return {
       typ: z?.typ ?? 'demo', cast: z?.cast ?? 'IBKR', ticker: z?.ticker ?? '', isin: z?.isin ?? '', smer: z?.smer ?? 'kup',
-      teza: z?.teza ?? '', uloha: z?.uloha ?? '', horizont: z?.horizont ?? '', benchmark: z?.benchmark ?? '', benchmark_isin: z?.benchmark_isin ?? '',
+      teza: z?.teza ?? '', uloha: z?.uloha ?? '', horizont: z?.horizont ?? '', benchmark: z?.benchmark ?? bf?.ticker ?? '', benchmark_isin: z?.benchmark ? (z?.benchmark_isin ?? '') : (bf?.isin ?? ''),
       velkost_eur: z?.velkost_eur ?? '', riziko_poistene: z?.riziko_poistene ?? '', koniec_poistenia: z?.koniec_poistenia ?? '',
       spatne: z?.spatne ?? false, datum_nakupu: z?.datum_nakupu ?? '',
-      f_metrika: f.metrika ?? 'vynos_eur', f_porovnanie: f.porovnanie ?? '<', f_datum: f.datum ?? '', f_kedy: f.kedy ?? 'k_datumu', f_popis: f.popis ?? '',
+      f_metrika: f.metrika ?? 'vynos_eur', f_porovnanie: f.porovnanie ?? '<', f_datum: f.datum ?? '', iny_datum: !!(f.datum && z?.horizont && f.datum !== z.horizont), f_kedy: f.kedy ?? 'k_datumu', f_popis: f.popis ?? '',
       f_prah: f.prah == null ? '' : String(M.METRIKY[f.metrika]?.percento ? Math.round(f.prah * 10000) / 100 : f.prah),
       dovod: '', start: performance.now(),
     };
@@ -97,7 +101,8 @@ export function vykresli({ el, data }) {
   function zFormu(f) {
     const prah = Number(String(f.f_prah).replace(',', '.').replace('−', '-'));
     const percento = M.METRIKY[f.f_metrika]?.percento;
-    const falz = { metrika: f.f_metrika, porovnanie: f.f_porovnanie, prah: String(f.f_prah).trim() === '' ? NaN : (percento ? Math.round(prah * 100) / 10000 : prah), datum: f.f_datum, kedy: f.f_kedy };
+    const falz = { metrika: f.f_metrika, porovnanie: f.f_porovnanie, prah: String(f.f_prah).trim() === '' ? NaN : (percento ? Math.round(prah * 100) / 10000 : prah),
+      datum: f.iny_datum ? f.f_datum : f.horizont, kedy: f.f_kedy };   // bez voľby „iný dátum“ = horizont
     if (String(f.f_popis).trim()) falz.popis = String(f.f_popis).trim();
     const velkost = String(f.velkost_eur).trim() === '' ? '' : Number(String(f.velkost_eur).replace(',', '.').replace(/\s/g, ''));
     return { ...f, falzifikator: falz, velkost_eur: velkost, spatne: !!f.spatne };
@@ -106,6 +111,10 @@ export function vykresli({ el, data }) {
   function formPlny() {
     const u = s.uprava;                      // null = nový plný zápis; { druh, predosla } = doplnenie / oprava
     const f = u ? (u.form ??= novyFormPlny(u.predosla)) : (s.formPlny ??= novyFormPlny());
+    if (!f.benchmark && !f.benchmark_isin) {          // benchmark fondu, aj keď sa config načítal až po otvorení formulára
+      const bf = M.benchmarkFondu(s.cenyConfig);
+      if (bf) { f.benchmark = bf.ticker; f.benchmark_isin = bf.isin; }
+    }
     const ulohy = M.ulohy(policy, f.cast);
     if (!ulohy.some((x) => x.kluc === f.uloha)) f.uloha = ulohy[0]?.kluc ?? '';
     const zvolena = ulohy.find((x) => x.kluc === f.uloha);
@@ -117,8 +126,9 @@ export function vykresli({ el, data }) {
       f.spatne && f.datum_nakupu ? f.datum_nakupu : (u?.predosla?.vytvorene ?? new Date().toISOString()).slice(0, 10));
     const obnovPoznamky = () => {
       const ins = najdiInstrument(f.ticker);
-      pozn.ticker.textContent = ins ? `${ins.nazov} · ISIN z mapovania` : f.ticker ? 'Titul nie je v mapovaní: doplň ISIN, inak sa nevypočíta vstup ani výnos.' : '';
-      pozn.benchmark.textContent = najdiInstrument(f.benchmark) ? 'ISIN z mapovania' : f.benchmark ? 'Benchmark nie je v mapovaní: doplň jeho ISIN.' : '';
+      pozn.ticker.textContent = ins ? `${ins.nazov || ins.ticker} · ${ins.isin}` : f.ticker ? 'Nový titul: doplň ISIN, potom sa bude ponúkať.' : '';
+      const bi = najdiInstrument(f.benchmark);
+      pozn.benchmark.textContent = bi ? `${bi.nazov || bi.ticker} · ${bi.isin}` : f.benchmark ? 'Nový benchmark: doplň ISIN.' : '';
       const maxH = maxHorizont();
       pozn.horizont.textContent = maxH ? `Najneskôr ${datum(maxH)} (${zvolena?.horizont_max_mesiacov} mesiacov podľa politiky).` : '';
       const limity = M.limityP2(policy, celok?.eur, { uloha: f.uloha, trieda: ins?.trieda_aktiv });
@@ -126,6 +136,28 @@ export function vykresli({ el, data }) {
         + limity.map((l) => `${l.nazov} ${pct(l.limit, 0)}${l.eur != null ? ` = ${cislo(l.eur, 0)} €` : ''}${l.plati === true ? ' (platí)' : l.plati === false ? ' (neplatí)' : ''}`).join('; ') : '';
     };
     const zivy = (kluc, attrs = {}) => vstup(f, kluc, { ...attrs, oninput: (e) => { f[kluc] = e.target.value; obnovPoznamky(); } });
+    // Dvojica ticker ↔ ISIN: zadaním jedného z katalógu sa doplní druhé (spätná väzba 16. 12. 2026).
+    const dvojica = (kTicker, kIsin, idTicker) => {
+      const pTicker = el('input', { value: f[kTicker] ?? '', list: 'katalog-titulov', id: idTicker, autocapitalize: 'characters', autocomplete: 'off', required: true });
+      const pIsin = el('input', { value: f[kIsin] ?? '', autocapitalize: 'characters', autocomplete: 'off', maxlength: 12, placeholder: 'doplní sa z katalógu' });
+      pTicker.oninput = () => {
+        const v = pTicker.value.trim().toUpperCase();
+        const k = M.najdiTitul(kat(), v);
+        if (k && k.isin === v) { f[kTicker] = k.ticker; pTicker.value = k.ticker; } else f[kTicker] = pTicker.value;
+        if (k?.isin) { f[kIsin] = k.isin; pIsin.value = k.isin; } else if (M.najdiTitul(kat(), f[kIsin])) { f[kIsin] = ''; pIsin.value = ''; }
+        obnovPoznamky();
+      };
+      pIsin.oninput = () => {
+        f[kIsin] = pIsin.value.trim().toUpperCase();
+        const k = M.najdiTitul(kat(), f[kIsin]);
+        if (k && !String(f[kTicker]).trim()) { f[kTicker] = k.ticker; pTicker.value = k.ticker; }
+        obnovPoznamky();
+      };
+      return [pTicker, pIsin];
+    };
+    const [tTicker, tIsin] = dvojica('ticker', 'isin', 'plny-ticker');
+    const [bTicker, bIsin] = dvojica('benchmark', 'benchmark_isin', 'plny-benchmark');
+    const zoznamTitulov = el('datalist', { id: 'katalog-titulov' }, kat().map((k) => el('option', { value: k.ticker }, `${k.nazov ? k.nazov + ' · ' : ''}${k.isin ?? ''}`)));
     obnovPoznamky();
     const maxH = maxHorizont();
 
@@ -144,26 +176,29 @@ export function vykresli({ el, data }) {
         : el('p', { class: 'jemne' }, 'Plný zápis: téza, merateľný falzifikátor, horizont, benchmark, úloha a veľkosť (cieľ do 60 s).'),
       prepinac(M.TYPY, f.typ, (k) => { f.typ = k; prekresli(); }, 'Typ'),
       prepinac(M.CASTI, f.cast, (k) => { f.cast = k; prekresli(); }, 'Časť fondu'),
-      pole('Ticker', zivy('ticker', { autocapitalize: 'characters', autocomplete: 'off', required: true, id: 'plny-ticker' }), pozn.ticker),
-      pole('ISIN (len ak titul nie je v mapovaní)', vstup(f, 'isin', { autocapitalize: 'characters', autocomplete: 'off', maxlength: 12 })),
+      zoznamTitulov,
+      pole('Ticker', tTicker, pozn.ticker),
+      pole('ISIN', tIsin),
       prepinac(M.SMERY, f.smer, (k) => { f.smer = k; prekresli(); }, 'Smer'),
       pole('Úloha', vyber(Object.fromEntries(ulohy.map((x) => [x.kluc, x.nazov])), f.uloha, (v) => { f.uloha = v; prekresli(); }, { id: 'plny-uloha' }),
         zvolena ? `Test (politika): ${zvolena.test}` : 'Politika nemá zoznam úloh.'),
       pole('Téza', plocha(f, 'teza', { required: true })),
+      pole('Horizont', vstup(f, 'horizont', { type: 'date', required: true, max: maxH ?? undefined }), pozn.horizont),
       el('fieldset', { class: 'falzifikator' },
-        el('legend', {}, 'Falzifikátor: čo by tézu vyvrátilo'),
+        el('legend', {}, 'Falzifikátor: čo by tézu vyvrátilo (vyhodnotí sa k horizontu)'),
         el('div', { class: 'riadok' },
           vyber(Object.fromEntries(Object.entries(M.METRIKY).map(([k, v]) => [k, v.nazov])), f.f_metrika, (v) => { f.f_metrika = v; prekresli(); }, { 'aria-label': 'Metrika' }),
           vyber(Object.fromEntries(M.POROVNANIA.map((p) => [p, p])), f.f_porovnanie, (v) => { f.f_porovnanie = v; }, { 'aria-label': 'Porovnanie', class: 'uzke' }),
           vstup(f, 'f_prah', { inputmode: 'decimal', placeholder: percento ? '−20' : 'cena', 'aria-label': 'Prah', class: 'uzke', required: true }),
           el('span', {}, percento ? '%' : '')),
-        el('div', { class: 'riadok' },
-          vyber(M.KEDY, f.f_kedy, (v) => { f.f_kedy = v; }, { 'aria-label': 'Kedy' }),
-          vstup(f, 'f_datum', { type: 'date', required: true, max: maxH ?? undefined, 'aria-label': 'Dátum falzifikátora' })),
+        vyber(M.KEDY, f.f_kedy, (v) => { f.f_kedy = v; }, { 'aria-label': 'Kedy' }),
+        el('label', { class: 'zaskrtnutie' }, el('input', { type: 'checkbox', checked: !!f.iny_datum, id: 'iny-datum',
+          onchange: (e) => { f.iny_datum = e.target.checked; if (f.iny_datum && !f.f_datum) f.f_datum = f.horizont; prekresli(); } }),
+          ' iný dátum než horizont'),
+        f.iny_datum ? vstup(f, 'f_datum', { type: 'date', required: true, max: maxH ?? undefined, 'aria-label': 'Dátum falzifikátora' }) : null,
         vstup(f, 'f_popis', { placeholder: 'poznámka (voliteľné)' })),
-      pole('Horizont', vstup(f, 'horizont', { type: 'date', required: true, max: maxH ?? undefined }), pozn.horizont),
-      pole('Benchmark (ticker)', zivy('benchmark', { autocapitalize: 'characters', required: true }), pozn.benchmark),
-      pole('ISIN benchmarku (len ak nie je v mapovaní)', vstup(f, 'benchmark_isin', { autocapitalize: 'characters', maxlength: 12 })),
+      pole('Benchmark (predvolený: benchmark fondu)', bTicker, pozn.benchmark),
+      pole('ISIN benchmarku', bIsin),
       f.uloha === 'Hedge' ? [pole('Čo poisťuje', vstup(f, 'riziko_poistene', { required: true })), pole('Koniec poistenia (dátum alebo udalosť)', vstup(f, 'koniec_poistenia', { required: true }))] : null,
       f.typ === 'realny' ? pole('Veľkosť (EUR)', vstup(f, 'velkost_eur', { inputmode: 'decimal', required: true }), pozn.p2) : null,
       el('label', { class: 'zaskrtnutie' }, el('input', { type: 'checkbox', checked: !!f.spatne, onchange: (e) => { f.spatne = e.target.checked; prekresli(); } }), ' Spätný zápis existujúcej pozície (inventúra)'),
