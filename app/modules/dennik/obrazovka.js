@@ -92,7 +92,7 @@ export function vykresli({ el, data }) {
       typ: z?.typ ?? 'demo', cast: z?.cast ?? 'IBKR', ticker: z?.ticker ?? '', isin: z?.isin ?? '', smer: z?.smer ?? 'kup',
       teza: z?.teza ?? '', uloha: z?.uloha ?? '', horizont: z?.horizont ?? '', benchmark: z?.benchmark ?? bf?.ticker ?? '', benchmark_isin: z?.benchmark ? (z?.benchmark_isin ?? '') : (bf?.isin ?? ''),
       velkost_eur: z?.velkost_eur ?? '', riziko_poistene: z?.riziko_poistene ?? '', koniec_poistenia: z?.koniec_poistenia ?? '',
-      spatne: z?.spatne ?? false, datum_nakupu: z?.datum_nakupu ?? '',
+      spatne: z?.spatne ?? false, datum_nakupu: z?.datum_nakupu ?? '', symbol_yahoo: z?.symbol_yahoo ?? '',
       f_metrika: f.metrika ?? 'vynos_eur', f_porovnanie: f.porovnanie ?? '<', f_datum: f.datum ?? '', iny_datum: !!(f.datum && z?.horizont && f.datum !== z.horizont), f_kedy: f.kedy ?? 'k_datumu', f_popis: f.popis ?? '',
       f_prah: f.prah == null ? '' : String(M.METRIKY[f.metrika]?.percento ? Math.round(f.prah * 10000) / 100 : f.prah),
       dovod: '', start: performance.now(),
@@ -126,7 +126,8 @@ export function vykresli({ el, data }) {
       f.spatne && f.datum_nakupu ? f.datum_nakupu : (u?.predosla?.vytvorene ?? new Date().toISOString()).slice(0, 10));
     const obnovPoznamky = () => {
       const ins = najdiInstrument(f.ticker);
-      pozn.ticker.textContent = ins ? `${ins.nazov || ins.ticker} · ${ins.isin}` : f.ticker ? 'Nový titul: doplň ISIN, potom sa bude ponúkať.' : '';
+      pozn.ticker.textContent = ins ? `${ins.nazov || ins.ticker} · ${ins.isin}` : f.ticker ? 'Nový titul: doplň ISIN, potom sa bude ponúkať. Ceny stiahne večerný import z Yahoo.' : '';
+      symbolPole.style.display = ins || !String(f.ticker).trim() ? 'none' : '';     // symbol Yahoo len pri novom titule
       const bi = najdiInstrument(f.benchmark);
       pozn.benchmark.textContent = bi ? `${bi.nazov || bi.ticker} · ${bi.isin}` : f.benchmark ? 'Nový benchmark: doplň ISIN.' : '';
       const maxH = maxHorizont();
@@ -156,6 +157,7 @@ export function vykresli({ el, data }) {
       return [pTicker, pIsin];
     };
     const [tTicker, tIsin] = dvojica('ticker', 'isin', 'plny-ticker');
+    const symbolPole = pole('Symbol Yahoo (len ak sa líši od tickera)', vstup(f, 'symbol_yahoo', { autocapitalize: 'characters', autocomplete: 'off', placeholder: 'napr. SXR8.DE pre európsku burzu' }));
     const [bTicker, bIsin] = dvojica('benchmark', 'benchmark_isin', 'plny-benchmark');
     const zoznamTitulov = el('datalist', { id: 'katalog-titulov' }, kat().map((k) => el('option', { value: k.ticker }, `${k.nazov ? k.nazov + ' · ' : ''}${k.isin ?? ''}`)));
     obnovPoznamky();
@@ -179,6 +181,7 @@ export function vykresli({ el, data }) {
       zoznamTitulov,
       pole('Ticker', tTicker, pozn.ticker),
       pole('ISIN', tIsin),
+      symbolPole,
       prepinac(M.SMERY, f.smer, (k) => { f.smer = k; prekresli(); }, 'Smer'),
       pole('Úloha', vyber(Object.fromEntries(ulohy.map((x) => [x.kluc, x.nazov])), f.uloha, (v) => { f.uloha = v; prekresli(); }, { id: 'plny-uloha' }),
         zvolena ? `Test (politika): ${zvolena.test}` : 'Politika nemá zoznam úloh.'),
