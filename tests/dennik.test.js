@@ -169,3 +169,9 @@ test('katalóg: tituly jadra, benchmark fondu a doterajšie zápisy; ticker ↔ 
   assert.deepEqual(M.benchmarkFondu({ benchmark: { ticker: 'XYZ', isin: 'i', nazov: 'n' } }), { ticker: 'XYZ', nazov: 'n', isin: 'i' });
   assert.equal(M.benchmarkFondu({}), null);
 });
+
+test('plný zápis: symbol_yahoo len ak sa líši od tickera, veľkými písmenami', () => {
+  assert.equal(M.plny({ ...FORM, symbol_yahoo: 'sxr8.de' }, T).symbol_yahoo, 'SXR8.DE');
+  assert.equal(M.plny({ ...FORM, symbol_yahoo: FORM.ticker.toLowerCase() }, T).symbol_yahoo, undefined);
+  assert.equal(M.plny({ ...FORM, symbol_yahoo: '' }, T).symbol_yahoo, undefined);
+});

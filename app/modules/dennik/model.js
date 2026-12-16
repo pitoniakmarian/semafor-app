@@ -82,7 +82,7 @@ export function napad({ typ, ticker, smer, veta }, t = new Date(), trvanie_s = n
 
 // Polia plného zápisu z formulára (prázdne voliteľné polia vynechá).
 const POLIA_PLNEHO = ['typ', 'cast', 'ticker', 'isin', 'smer', 'teza', 'falzifikator', 'horizont', 'benchmark', 'benchmark_isin',
-  'uloha', 'velkost_eur', 'riziko_poistene', 'koniec_poistenia', 'spatne', 'datum_nakupu'];
+  'symbol_yahoo', 'uloha', 'velkost_eur', 'riziko_poistene', 'koniec_poistenia', 'spatne', 'datum_nakupu'];
 
 export function polia(form) {
   const z = {};
@@ -95,6 +95,8 @@ export function polia(form) {
   if (z.ticker) z.ticker = z.ticker.toUpperCase();
   if (z.isin) z.isin = z.isin.toUpperCase();
   if (z.benchmark_isin) z.benchmark_isin = z.benchmark_isin.toUpperCase();
+  if (z.symbol_yahoo) z.symbol_yahoo = z.symbol_yahoo.toUpperCase();
+  if (z.symbol_yahoo && z.symbol_yahoo === z.ticker) delete z.symbol_yahoo;
   if (z.typ !== 'realny') delete z.velkost_eur;
   if (z.uloha !== 'Hedge') { delete z.riziko_poistene; delete z.koniec_poistenia; }
   if (!z.spatne) delete z.datum_nakupu;
@@ -131,7 +133,7 @@ export function novaVerzia(predosla, druh, { form = null, dovod = null, verdikt 
 }
 
 const PORADIE = ['id', 'verzia', 'vytvorene', 'krok', 'typ', 'cast', 'ticker', 'isin', 'smer', 'veta', 'teza', 'falzifikator', 'horizont',
-  'benchmark', 'benchmark_isin', 'uloha', 'velkost_eur', 'riziko_poistene', 'koniec_poistenia', 'spatne', 'datum_nakupu', 'trvanie_s',
+  'benchmark', 'benchmark_isin', 'symbol_yahoo', 'uloha', 'velkost_eur', 'riziko_poistene', 'koniec_poistenia', 'spatne', 'datum_nakupu', 'trvanie_s',
   'nahradza', 'druh_zmeny', 'oprava', 'verdikt'];
 function poradie(z) {
   const o = {};
