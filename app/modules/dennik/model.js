@@ -202,3 +202,37 @@ export const STAV_FALZIFIKATORA = {
   splneny: 'SPLNENÝ: téza vyvrátená',
   nesplneny: 'nesplnený',
 };
+
+// ---------- katalóg titulov pre našepkávanie (spätná väzba 16. 12. 2026) ----------
+// Zdroje: tituly jadra (derived/jadro/instrumenty.json), benchmark fondu (config/ceny.json) a tituly z doterajších zápisov.
+// Nový titul zadaný raz s ISIN sa tak ponúkne pri ďalšom zápise. Vráti [{ ticker, nazov, isin }] bez duplicít podľa tickera.
+export function katalog({ instrumenty = [], benchmark = null, zapisy = [] } = {}) {
+  const m = new Map();
+  const pridaj = (ticker, nazov, isin) => {
+    const t = String(ticker ?? '').trim().toUpperCase();
+    if (!t || m.has(t)) return;
+    m.set(t, { ticker: t, nazov: nazov ?? '', isin: isin ? String(isin).toUpperCase() : null });
+  };
+  for (const i of instrumenty) for (const t of [i.ticker_ibkr, i.ticker_eic]) pridaj(t, i.nazov, i.isin);
+  if (benchmark?.isin) pridaj(benchmark.ticker, benchmark.nazov, benchmark.isin);
+  for (const z of [...zapisy].sort((a, b) => String(b.vytvorene).localeCompare(String(a.vytvorene)))) {
+    if (z.isin) pridaj(z.ticker, z.nazov ?? '', z.isin);
+    if (z.benchmark_isin) pridaj(z.benchmark, '', z.benchmark_isin);
+  }
+  return [...m.values()].sort((a, b) => a.ticker.localeCompare(b.ticker));
+}
+
+// Dohľadanie v katalógu podľa tickera alebo ISIN (bez rozdielu veľkosti písmen). null = nenájdené.
+export function najdiTitul(kat, hodnota) {
+  const h = String(hodnota ?? '').trim().toUpperCase();
+  if (!h) return null;
+  return kat.find((k) => k.ticker === h) ?? kat.find((k) => k.isin === h) ?? null;
+}
+
+// Benchmark fondu z config/ceny.json (ticker v hárku cien je symbol Yahoo, napr. „FCRN.DE“ → „FCRN“).
+export function benchmarkFondu(cenyConfig) {
+  const b = cenyConfig?.benchmark;
+  if (!b?.isin) return null;
+  const sym = /Yahoo\s+([A-Z0-9]+)(?:\.[A-Z]+)?/.exec(b.zdroj ?? '')?.[1] ?? null;
+  return { ticker: b.ticker ?? sym ?? b.isin, nazov: b.nazov ?? '', isin: b.isin };
+}

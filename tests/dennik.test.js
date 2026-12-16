@@ -154,3 +154,18 @@ test('41a: obrazovka uloží nápad cez GitHub a ukáže čas uloženia', async 
   assert.deepEqual([z.krok, z.ticker, z.veta, typeof z.trvanie_s], ['napad', 'AKC', 'Krátka veta.', 'number']);
   assert.match(text(najdi(koren, (u) => u.attrs?.id === 'dennik-sprava')), /Uložené ako nápad za \d+ s/);
 });
+
+// ---------- katalóg a predvolený benchmark (spätná väzba 16. 12. 2026) ----------
+test('katalóg: tituly jadra, benchmark fondu a doterajšie zápisy; ticker ↔ ISIN oboma smermi', () => {
+  const kat = M.katalog({
+    instrumenty: [{ isin: 'isin-akc', nazov: 'Akcia', ticker_ibkr: 'AKC', ticker_eic: null }, { isin: 'isin-etf', nazov: 'ETF', ticker_ibkr: null, ticker_eic: 'etf' }],
+    benchmark: M.benchmarkFondu({ benchmark: { isin: 'isin-bmk', nazov: 'Benchmark fondu', zdroj: 'Yahoo BMK.DE (Xetra, EUR) cez Apps Script' } }),
+    zapisy: [{ ticker: 'NOVY', isin: 'isin-novy', vytvorene: '2026-12-16T06:00:00Z', benchmark: 'INY', benchmark_isin: 'isin-iny' }, { ticker: 'BEZ', vytvorene: '2026-12-16T07:00:00Z' }],
+  });
+  assert.deepEqual(kat.map((k) => k.ticker), ['AKC', 'BMK', 'ETF', 'INY', 'NOVY']);
+  assert.equal(M.najdiTitul(kat, 'akc').isin, 'ISIN-AKC');
+  assert.equal(M.najdiTitul(kat, 'isin-novy').ticker, 'NOVY');
+  assert.equal(M.najdiTitul(kat, 'BEZ'), null);
+  assert.deepEqual(M.benchmarkFondu({ benchmark: { ticker: 'XYZ', isin: 'i', nazov: 'n' } }), { ticker: 'XYZ', nazov: 'n', isin: 'i' });
+  assert.equal(M.benchmarkFondu({}), null);
+});
