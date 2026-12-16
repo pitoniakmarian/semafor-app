@@ -1,12 +1,34 @@
 {
   "id": "pozicie",
   "nazov": "Pozície",
-  "menu": { "mobil": "Pozície", "pc": "Pozície" },
-  "obrazovky": ["zoznam EIC + IBKR s filtrom účet / úloha / trieda a voliteľnými stĺpcami", "detail pozície: loty, história, zápisy"],
-  "cita_z_jadra": ["derived/pozicie.json", "derived/loty.json", "config/instruments.json"],
+  "menu": {
+    "mobil": "Pozície",
+    "pc": "Pozície"
+  },
+  "obrazovky": [
+    "zoznam EIC + IBKR: váha v celku, úloha P1/P1b, trieda, hodnota, nerealizovaný zisk, limit P2, kusy pod 1 rok a dátum celé nad 1 rok; filter časť / úloha / trieda / len nad P2 (42a–42d)",
+    "detail pozície po ťuknutí: otvorené loty (nákup, kusy, cena EUR, zisk, nad 1 rok od)"
+  ],
+  "cita_z_jadra": [
+    "derived/pozicie.json (semafor-data engine/modules/pozicie: ten istý výpočet ako snapshot)"
+  ],
   "zapisuje": [],
   "planovane_ulohy": [],
-  "upozornenia": ["prekročený limit P2 (zastaví prílev, nespúšťa predaj)", "blíži sa 1 rok držby lotu"],
-  "do_snapshotu": ["váhy v %", "úlohy", "dátumy nákupov", "dni do 1 roka"],
-  "testy": ["váha v celku", "limit P2", "kusy < 1 rok", "dátum, keď je celá pozícia nad 1 rok"]
+  "upozornenia": [
+    "prekročený limit P2 (zastaví prílev, nespúšťa predaj)",
+    "blíži sa 1 rok držby lotu"
+  ],
+  "do_snapshotu": [
+    "váhy v %",
+    "úlohy",
+    "dátumy nákupov",
+    "dni do 1 roka"
+  ],
+  "testy": [
+    "filter časť / úloha / trieda / len nad P2",
+    "súčet hodnoty, váhy a zisku vybraných pozícií",
+    "označenie P2 a súhrn nad limitom",
+    "text 1 roka držby",
+    "kontrola verzie súboru; výpočty váhy, P2, lotov a zisku testuje semafor-data (tests/pozicie.test.js)"
+  ]
 }
