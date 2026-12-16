@@ -32,6 +32,24 @@ a { color: #6cb6ff; }
 .fronta { list-style: none; padding: 0; display: grid; gap: .5rem; }
 .fronta li { padding: .6rem .7rem; border-radius: .5rem; background: #1c1c1c; border-left: 4px solid #f5a524; }
 .fronta li.chyba { border-left-color: var(--chyba); color: var(--text); }
+/* Pozície */
+.filtre { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .5rem; align-items: end; margin: .6rem 0; }
+.filtre select { width: 100%; font: inherit; padding: .5rem; border-radius: .5rem; border: 1px solid #444; background: #1c1c1c; color: var(--text); }
+.karta.pozicia { padding: .6rem .8rem; display: grid; gap: .15rem; }
+.karta.pozicia.nad-limitom { border-left: 4px solid var(--chyba); }
+.hlavicka-pozicie { display: flex; justify-content: space-between; align-items: baseline; width: 100%; padding: 0; background: transparent; color: var(--text); text-align: left; }
+.riadok-cisel { display: flex; justify-content: space-between; gap: .5rem; }
+.zisk { color: var(--akcent); }
+.strata { color: var(--chyba); }
+.p2 { display: flex; flex-wrap: wrap; gap: .3rem; }
+.p2-suhrn { background: #1c1c1c; border-left: 4px solid var(--chyba); border-radius: .5rem; padding: .5rem .7rem; margin: .5rem 0; }
+.p2-suhrn ul { margin: .3rem 0; padding-left: 1.1rem; }
+.loty { overflow-x: auto; margin-top: .4rem; }
+.tabulka-lotov { font-size: .82rem; }
+.tabulka-lotov td, .tabulka-lotov th { padding: .3rem .25rem; }
+.tabulka-lotov td, .tabulka-lotov th { text-align: right; white-space: nowrap; }
+.tabulka-lotov td:first-child, .tabulka-lotov th:first-child { text-align: left; }
+.tabulka-lotov tr.pod-rok td:last-child { color: #f5a524; }
 /* Dáta */
 .karta { background: #1c1c1c; border-radius: .6rem; padding: .2rem .8rem .6rem; margin: .7rem 0; }
 .karta h2 { margin-top: .6rem; }
