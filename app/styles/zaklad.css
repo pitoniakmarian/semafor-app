@@ -38,7 +38,8 @@ a { color: #6cb6ff; }
 .karta.pozicia { padding: .6rem .8rem; display: grid; gap: .15rem; }
 .karta.pozicia.nad-limitom { border-left: 4px solid var(--chyba); }
 .hlavicka-pozicie { display: flex; justify-content: space-between; align-items: baseline; width: 100%; padding: 0; background: transparent; color: var(--text); text-align: left; }
-.riadok-cisel { display: flex; justify-content: space-between; gap: .5rem; }
+.riadok-cisel { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: .8rem; }
+.riadok-cisel > span { white-space: nowrap; }
 .zisk { color: var(--akcent); }
 .strata { color: var(--chyba); }
 .p2 { display: flex; flex-wrap: wrap; gap: .3rem; }
