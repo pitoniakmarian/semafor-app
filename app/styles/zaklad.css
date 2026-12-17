@@ -89,13 +89,13 @@ details.karta { padding: .5rem .8rem; }
 details.karta summary { cursor: pointer; }
 
 /* Graf Hodnota (43b): farby radov = slot 1 a 2 tmavej palety (dataviz, validované na tmavom povrchu) */
-.graf-karta { --rad-h: #338ced; --rad-v: #e76624; }
+.graf-karta { --rad-h: #338ced; --rad-v: #e76624; --rad-s: #00a888; }
 .graf-hlavicka { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .4rem; }
 .graf-hlavicka .prepinac button { padding: .35rem .7rem; font-size: .9rem; }
 .graf-hlavicka .prepinac button.druhe { background: #262626; color: var(--jemne); }
 .legenda { display: flex; gap: .8rem; font-size: .85rem; color: var(--jemne); }
 .znacka { display: inline-block; width: .8rem; height: 2px; margin-right: .3rem; vertical-align: middle; }
-.znacka.h { background: var(--rad-h); } .znacka.v { background: var(--rad-v); }
+.znacka.h { background: var(--rad-h); } .znacka.v { background: var(--rad-v); } .znacka.s { background: var(--rad-s); height: .5rem; }
 .graf-obal { position: relative; }
 .graf { width: 100%; height: auto; display: block; touch-action: pan-y; }
 .graf-ciara { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
@@ -107,3 +107,5 @@ details.karta summary { cursor: pointer; }
 .graf-zachyt { fill: transparent; }
 .graf-tip { position: absolute; top: .2rem; background: #262626; border-radius: .4rem; padding: .35rem .5rem; font-size: .82rem; pointer-events: none; white-space: nowrap; }
 .obal-dlazdice { display: contents; }
+.graf-stlpec { fill: var(--rad-s); }
+.graf-nula { stroke: #555; stroke-width: 1; }

@@ -166,7 +166,7 @@ test('registry: modul s obrazovkou má obrazovka.js s funkciou vykresli', async 
 
 // ---------- 43c: cash voči P3 z engine; 43b: graf Hodnota ----------
 import { cashP3 } from '../app/modules/prehlad/vypocet.js';
-import { geometria, krokOsi, najblizsi, chybaSuboru as chybaHodnoty } from '../app/modules/prehlad/graf.js';
+import { geometria, krokOsi, najblizsi, stlpce, chybaSuboru as chybaHodnoty } from '../app/modules/prehlad/graf.js';
 
 test('43c: cash voči pásmu P3 z derived/politika.json má prednosť pred výpočtom v appke', () => {
   const pas = hornyPas(jadro, policy);
@@ -179,10 +179,10 @@ test('43c: cash voči pásmu P3 z derived/politika.json má prednosť pred výpo
 });
 
 const BODY = [
-  { datum: '2022-06-30', celok: 100, eic: 100, ibkr: 0, vklady_netto: 90, vklady_netto_eic: 90, vklady_netto_ibkr: 0 },
-  { datum: '2022-07-31', celok: null, eic: null, ibkr: 0, vklady_netto: 95, vklady_netto_eic: 95, vklady_netto_ibkr: 0 },
-  { datum: '2023-01-31', celok: 180, eic: 120, ibkr: 60, vklady_netto: 150, vklady_netto_eic: 100, vklady_netto_ibkr: 50 },
-  { datum: '2023-06-30', celok: 240, eic: 150, ibkr: 90, vklady_netto: 160, vklady_netto_eic: 105, vklady_netto_ibkr: 55, aktualny: true },
+  { datum: '2022-06-30', celok: 100, eic: 100, ibkr: 0, vklady_netto: 90, vklady_netto_eic: 90, vklady_netto_ibkr: 0, rozdiel: 10, rozdiel_eic: 10, rozdiel_ibkr: 0 },
+  { datum: '2022-07-31', celok: null, eic: null, ibkr: 0, vklady_netto: 95, vklady_netto_eic: 95, vklady_netto_ibkr: 0, rozdiel: null, rozdiel_eic: null, rozdiel_ibkr: 0 },
+  { datum: '2023-01-31', celok: 180, eic: 120, ibkr: 60, vklady_netto: 150, vklady_netto_eic: 100, vklady_netto_ibkr: 50, rozdiel: 30, rozdiel_eic: 20, rozdiel_ibkr: 10 },
+  { datum: '2023-06-30', celok: 240, eic: 150, ibkr: 90, vklady_netto: 160, vklady_netto_eic: 105, vklady_netto_ibkr: 55, rozdiel: 80, rozdiel_eic: 45, rozdiel_ibkr: 35, aktualny: true },
 ];
 
 test('43b: graf od začiatku dát, os od nuly, chýbajúca hodnota preruší čiaru', () => {
@@ -204,4 +204,20 @@ test('43b: krok osi a kontrola súboru', () => {
   assert.equal(chybaHodnoty({ verzia: 1, body: BODY }), null);
   assert.match(chybaHodnoty({ verzia: 1, body: [] }), /body/);
   assert.match(chybaHodnoty({ verzia: 9, body: BODY }), /verzia/);
+});
+
+test('43b: stĺpce rozdielu v paneli pod čiarami, rovnaká os x, záporný rozdiel pod nulou', () => {
+  const g = geometria(BODY, 'celok', { sirka: 600, vyska: 200, okraj: { l: 50, r: 10, h: 10, d: 20 } });
+  const st = stlpce(g.body, 'celok', { sirka: 600, okraj: g.okraj, hore: 220, vyska: 80 });
+  assert.equal(st.stlpce.length, 3); // júl bez hodnoty = bez stĺpca
+  assert.equal(st.ymin, 0); assert.equal(st.nula, 300);
+  const posledny = st.stlpce.at(-1);
+  assert.equal(posledny.x + st.sirkaStlpca / 2, g.body.at(-1).x); // stĺpec pod bodom čiary
+  assert.ok(posledny.y >= 220 && posledny.y + posledny.vyska <= 300.0001);
+  const zap = BODY.map((b) => ({ ...b, rozdiel: b.rozdiel === null ? null : b.rozdiel - 50 }));
+  const st2 = stlpce(geometria(zap, 'celok').body, 'celok', { hore: 0, vyska: 100 });
+  assert.ok(st2.ymin < 0 && st2.ymax > 0);
+  const z = st2.stlpce.find((b) => b.zaporny);
+  assert.ok(Math.abs(z.y - st2.nula) < 1e-9); // záporný stĺpec začína na nule a ide nadol
+  assert.equal(stlpce(geometria(BODY.map((b) => ({ ...b, rozdiel: null })), 'celok').body, 'celok'), null);
 });
