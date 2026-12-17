@@ -11,6 +11,7 @@
 // Moduly medzi sebou nekomunikujú; čítajú len dáta jadra (derived/, config/, imports/runs/ v semafor-data)
 // a zapisujú len do vlastných záznamov. Modul s obrazovkou má v registri "obrazovka": true a súbor
 // app/modules/<id>/obrazovka.js s funkciou vykresli({ el, data }) → prvky obrazovky.
+// data.gh je klient GitHubu: modul ním číta a zakladá len vlastné záznamy (Denník: journal/entries/, nikdy prepis).
 
 import { prostredie } from './env.js';
 import { klient } from './github.js';
