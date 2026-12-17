@@ -61,6 +61,21 @@ export function hornyPas({ ucty = [], stav_brokera = [], ocenenia = [], instrume
   };
 }
 
+// ---------- 43c: cash voči pásmu P3 ----------
+// Prednostne z engine (derived/politika.json, pole p3: rovnaký výpočet ako Pozície a snapshot, pásmo z policy_v1.json).
+// Kým súbor nie je, z horného pásu (jadro v appke), označené ako predbežné.
+export function cashP3(suladSubor, pas) {
+  const p = suladSubor?.p3;
+  if (p && typeof p.podiel === 'number') {
+    return { zdroj: 'engine', eur: p.cash_eur, podiel: p.podiel, min: p.min, max: p.max,
+      nad_pasmom: !!p.nad_pasmom, pod_pasmom: !!p.pod_pasmom, v_pasme: !p.nad_pasmom && !p.pod_pasmom, do_cash_sa_rata: p.do_cash_sa_rata ?? [] };
+  }
+  const c = pas?.cash;
+  if (!c) return null;
+  return { zdroj: 'appka', eur: c.eur, podiel: c.podiel, min: c.min, max: c.max,
+    nad_pasmom: c.podiel !== null && c.podiel > c.max, pod_pasmom: c.podiel !== null && c.podiel < c.min, v_pasme: c.v_pasme };
+}
+
 // ---------- 43e: dátum posledného importu pre každý zdroj ----------
 // Dátum dát a výsledok z posledného behu (posledny.json); ak chýba, zo záznamu zdroja.
 export function datumyImportu({ posledny = null, zdroje = {} } = {}) {

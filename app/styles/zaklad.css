@@ -79,3 +79,31 @@ fieldset.falzifikator legend { color: var(--jemne); font-size: .9rem; padding: 0
 .karta.zapis.demo { border-left: 4px solid #6cb6ff; }
 .karta.zapis.realny { border-left: 4px solid var(--akcent); }
 table.vysledok td:first-child { color: var(--jemne); }
+
+/* Politika (44a–44c) */
+.parametre td { vertical-align: top; padding: .25rem .4rem .25rem 0; }
+.parametre td:first-child { white-space: nowrap; }
+.historia { padding-left: 1.1rem; }
+.historia ul { padding-left: 1.1rem; margin: .2rem 0 .5rem; }
+details.karta { padding: .5rem .8rem; }
+details.karta summary { cursor: pointer; }
+
+/* Graf Hodnota (43b): farby radov = slot 1 a 2 tmavej palety (dataviz, validované na tmavom povrchu) */
+.graf-karta { --rad-h: #338ced; --rad-v: #e76624; }
+.graf-hlavicka { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .4rem; }
+.graf-hlavicka .prepinac button { padding: .35rem .7rem; font-size: .9rem; }
+.graf-hlavicka .prepinac button.druhe { background: #262626; color: var(--jemne); }
+.legenda { display: flex; gap: .8rem; font-size: .85rem; color: var(--jemne); }
+.znacka { display: inline-block; width: .8rem; height: 2px; margin-right: .3rem; vertical-align: middle; }
+.znacka.h { background: var(--rad-h); } .znacka.v { background: var(--rad-v); }
+.graf-obal { position: relative; }
+.graf { width: 100%; height: auto; display: block; touch-action: pan-y; }
+.graf-ciara { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.graf-ciara.h { stroke: var(--rad-h); } .graf-ciara.v { stroke: var(--rad-v); }
+.graf-mriezka { stroke: #2a2a2a; stroke-width: 1; }
+.graf-os { fill: var(--jemne); font-size: 11px; }
+.graf-kriz { stroke: #666; stroke-width: 1; }
+.graf-bod { stroke: #1c1c1c; stroke-width: 2; } .graf-bod.h { fill: var(--rad-h); } .graf-bod.v { fill: var(--rad-v); }
+.graf-zachyt { fill: transparent; }
+.graf-tip { position: absolute; top: .2rem; background: #262626; border-radius: .4rem; padding: .35rem .5rem; font-size: .82rem; pointer-events: none; white-space: nowrap; }
+.obal-dlazdice { display: contents; }

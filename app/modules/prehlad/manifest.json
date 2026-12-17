@@ -6,7 +6,7 @@
     "pc": "Prehľad"
   },
   "obrazovky": [
-    "domov: horný pás (NAV celku, EIC, IBKR, cash vs. pásmo P3, semafor), kontrola súčtu účtov, fronta „treba urobiť“, dátum posledného importu každého zdroja; graf Hodnota/Výkonnosť pribudne (43b)"
+    "domov: horný pás (NAV celku, EIC, IBKR, cash vs. pásmo P3 z engine (43c), semafor), graf Hodnota a čisté vklady od začiatku dát pre celok / EIC / IBKR s tabuľkou (43b; výkonnosť pribudne s 48a), kontrola súčtu účtov, fronta „treba urobiť“, dátum posledného importu každého zdroja"
   ],
   "cita_z_jadra": [
     "derived/jadro/ucty.json",
@@ -15,7 +15,9 @@
     "derived/jadro/instrumenty.json",
     "config/policy/policy_v1.json",
     "imports/runs/posledny.json",
-    "imports/runs/<zdroj>-<dátum>.json"
+    "imports/runs/<zdroj>-<dátum>.json",
+    "derived/politika.json (p3: cash voči pásmu P3, semafor-data engine/modules/politika)",
+    "derived/prehlad_hodnota.json (semafor-data engine/modules/prehlad)"
   ],
   "zapisuje": [],
   "planovane_ulohy": [],
@@ -28,6 +30,8 @@
   "testy": [
     "NAV celku = súčet účtov = stav účtov u brokera (43a)",
     "dátum importu každého zdroja (43e)",
-    "fronta: červený beh, token IBKR 1012, zastaraný import (43d); zápisy na vyhodnotenie, výročia lotov a porušenia limitov pribudnú s modulmi Denník, Pozície a Politika"
+    "fronta: červený beh, token IBKR 1012, zastaraný import (43d); zápisy na vyhodnotenie, výročia lotov a porušenia limitov pribudnú s modulmi Denník, Pozície a Politika",
+    "cash voči P3 z engine má prednosť pred výpočtom v appke (43c)",
+    "graf: os od nuly, prvý a posledný bod, prerušenie pri chýbajúcej hodnote (43b); rad hodnoty testuje semafor-data (tests/hodnota.test.js)"
   ]
 }
