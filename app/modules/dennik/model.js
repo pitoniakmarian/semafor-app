@@ -238,3 +238,9 @@ export function benchmarkFondu(cenyConfig) {
   const sym = /Yahoo\s+([A-Z0-9]+)(?:\.[A-Z]+)?/.exec(b.zdroj ?? '')?.[1] ?? null;
   return { ticker: b.ticker ?? sym ?? b.isin, nazov: b.nazov ?? '', isin: b.isin };
 }
+
+// Variant výnosu zápisu (41j, zásada 67): celkový = cena + hrubé dividendy bez reinvestovania.
+export function variantText(vynos) {
+  if (vynos?.variant === 'celkovy') return 'celkový (cena + dividendy)';
+  return `cenový (bez dividend)${vynos?.variant_dovod ? `: ${vynos.variant_dovod}` : ''}`;
+}
