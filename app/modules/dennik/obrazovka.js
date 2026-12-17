@@ -255,7 +255,8 @@ export function vykresli({ el, data }) {
         el('tr', {}, el('td', {}, 'Výnos v EUR'), el('td', { class: 'vynos-eur' }, vyn(r.vynos?.eur))),
         meniVyrazne ? el('tr', {}, el('td', {}, `Výnos v ${r.vstup.mena}`), el('td', { class: 'vynos-mena' }, vyn(r.vynos?.mena))) : null,
         r.nadvynos ? el('tr', {}, el('td', {}, 'Nadvýnos v EUR' + (meniVyrazne ? ` / v ${r.vstup.mena}` : '')), el('td', {}, vyn(r.nadvynos.eur) + (meniVyrazne ? ` / ${vyn(r.nadvynos.mena)}` : ''))) : null,
-        el('tr', {}, el('td', { class: 'jemne' }, 'Variant'), el('td', { class: 'jemne' }, 'cenový (bez dividend)'))))
+        r.vynos?.dividendy ? el('tr', {}, el('td', {}, 'Dividendy'), el('td', {}, `${cislo(r.vynos.dividendy.suma, 2)} ${r.vynos.dividendy.mena} na akciu (${r.vynos.dividendy.pocet}×)`)) : null,
+        el('tr', {}, el('td', { class: 'jemne' }, 'Variant'), el('td', { class: 'jemne variant' }, M.variantText(r.vynos)))))
         : z.krok === 'plny' ? el('p', { class: 'jemne' }, r ? `Vstup: ${r.vstup_chyba ?? 'zatiaľ nie je'}` : 'Vstup: čaká na prepočet.') : null,
       r?.p2?.limity?.some((l) => l.nad_limitom) ? el('p', { class: 'varovanie' }, `Nad limitom P2: ${r.p2.limity.filter((l) => l.nad_limitom).map((l) => `${l.nazov} ${pct(l.limit, 0)}`).join(', ')} (${pct(r.p2.podiel, 1)} celku). Politika: prekročenie hlási, nerozhoduje.`) : null,
       el('p', { class: 'jemne' }, `Zapísané ${cas(verzie[0].vytvorene)} · verzia ${z.verzia}`
