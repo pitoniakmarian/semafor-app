@@ -175,3 +175,9 @@ test('plný zápis: symbol_yahoo len ak sa líši od tickera, veľkými písmena
   assert.equal(M.plny({ ...FORM, symbol_yahoo: FORM.ticker.toLowerCase() }, T).symbol_yahoo, undefined);
   assert.equal(M.plny({ ...FORM, symbol_yahoo: '' }, T).symbol_yahoo, undefined);
 });
+
+test('41j: text variantu výnosu', () => {
+  assert.equal(M.variantText({ variant: 'celkovy' }), 'celkový (cena + dividendy)');
+  assert.equal(M.variantText({ variant: 'cenovy', variant_dovod: 'bez údajov o dividendách: titul' }), 'cenový (bez dividend): bez údajov o dividendách: titul');
+  assert.equal(M.variantText(undefined), 'cenový (bez dividend)');
+});
