@@ -12,7 +12,7 @@
     "revízia s verdiktom a oprava ako nová verzia (41e, 41h)"
   ],
   "cita_z_jadra": [
-    "config/policy/policy_v1.json",
+    "config/policy/policy_v1_1.json",
     "derived/jadro/instrumenty.json",
     "derived/jadro/stav_brokera.json",
     "derived/dennik_vysledky.json"
