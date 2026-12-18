@@ -1,10 +1,10 @@
 // Denník a demo: zápisy, verzie a údaje formulára. Čisté funkcie bez DOM (testy: tests/dennik.test.js).
 // Formát zápisu je v semafor-data journal/README.md a kontroluje ho aj engine/modules/dennik/zapis.js.
-// Úlohy, ich testy, najdlhší horizont a limity P2 sa berú z config/policy/policy_v1.json, nie z kódu (úloha 41f).
+// Úlohy, ich testy, najdlhší horizont a limity P2 sa berú z config/policy/policy_v1_1.json, nie z kódu (úloha 41f).
 
 export const SMERY = { kup: 'Kúpiť', predaj: 'Predať' };
 export const TYPY = { demo: 'Demo', realny: 'Reálny' };
-export const CASTI = { IBKR: 'IBKR (P1)', EIC: 'EIC (P1b)' };
+export const CASTI = { IBKR: 'IBKR', EIC: 'EIC' };
 export const METRIKY = {
   vynos_eur: { nazov: 'Výnos v EUR', percento: true },
   vynos_mena: { nazov: 'Výnos v mene titulu', percento: true },
@@ -43,10 +43,11 @@ export function pridajMesiace(datum, mesiace) {
   return `${rr}-${p2(mm + 1)}-${p2(Math.min(d, posledny))}`;
 }
 
-// Úlohy pre časť fondu z politiky: [{ kluc, nazov, test, horizont_max_mesiacov }].
+// Úlohy pre časť fondu z politiky (v1.1: jeden zoznam P1, pole kde = časti, kde úloha smie byť):
+// [{ kluc, nazov, test, horizont_max_mesiacov }].
 export function ulohy(policy, cast) {
-  const zoznam = (cast === 'EIC' ? policy?.P1b_ulohy_eic?.zoznam : policy?.P1_ulohy?.zoznam) ?? {};
-  return Object.entries(zoznam).map(([kluc, u]) => ({ kluc, nazov: nazovUlohy(kluc), test: u.test ?? '', horizont_max_mesiacov: u.horizont_max_mesiacov ?? null }));
+  const zoznam = policy?.P1_ulohy?.zoznam ?? {};
+  return Object.entries(zoznam).filter(([, u]) => !Array.isArray(u.kde) || u.kde.includes(cast)).map(([kluc, u]) => ({ kluc, nazov: nazovUlohy(kluc), test: u.test ?? '', horizont_max_mesiacov: u.horizont_max_mesiacov ?? null }));
 }
 
 // Najneskorší horizont úlohy (RRRR-MM-DD) od dátumu, alebo null, ak politika limit nemá.

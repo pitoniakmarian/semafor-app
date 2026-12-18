@@ -1,6 +1,6 @@
 // Politika a súlad: pomocné čisté funkcie obrazovky (úlohy 44a–44c). Súlad a históriu verzií počíta
 // semafor-data (engine/modules/politika → derived/politika.json); appka ich len zobrazuje.
-// Parametre P1–P4 číta z config/policy/policy_v1.json. Testy v tests/politika.test.js.
+// Parametre P1–P4 číta z config/policy/policy_v1_1.json. Testy v tests/politika.test.js.
 
 export const SUBOR_POLITIKY = 'derived/politika.json';
 export const PODPOROVANA_VERZIA = 1;
@@ -26,8 +26,8 @@ const nazov = (k) => NAZOV_ULOHY[k] ?? k;
 export function parametre(policy, pct) {
   if (!policy) return [];
   const out = [];
-  const ulohy = (z) => Object.entries(z ?? {}).map(([k, v]) => [nazov(k), v.test ?? '']);
-  if (policy.P1_ulohy) out.push({ pravidlo: 'P1', nazov: `Úlohy pozícií (${policy.P1_ulohy.plati_pre ?? 'IBKR'})`, riadky: ulohy(policy.P1_ulohy.zoznam) });
+  const ulohy = (z) => Object.entries(z ?? {}).map(([k, v]) => [Array.isArray(v.kde) ? `${nazov(k)} (${v.kde.join(', ')})` : nazov(k), v.test ?? '']);
+  if (policy.P1_ulohy) out.push({ pravidlo: 'P1', nazov: Array.isArray(Object.values(policy.P1_ulohy.zoznam ?? {})[0]?.kde) ? 'Úlohy pozícií (celý fond; v zátvorke časti, kde úloha smie byť)' : `Úlohy pozícií (${policy.P1_ulohy.plati_pre ?? 'IBKR'})`, riadky: ulohy(policy.P1_ulohy.zoznam) });
   if (policy.P1b_ulohy_eic) out.push({ pravidlo: 'P1b', nazov: `Úlohy titulov (${policy.P1b_ulohy_eic.plati_pre ?? 'EIC'})`, riadky: ulohy(policy.P1b_ulohy_eic.zoznam) });
   const p2 = policy.P2_limity;
   if (p2) out.push({ pravidlo: 'P2', nazov: 'Limit veľkosti pozície', riadky: [
@@ -41,7 +41,7 @@ export function parametre(policy, pct) {
   if (p3) out.push({ pravidlo: 'P3', nazov: 'Pásmo cash', riadky: [
     ['pásmo', `${pct(p3.pasmo_min, 0)} – ${pct(p3.pasmo_max, 0)}`],
     ['základ', p3.zaklad ?? '—'],
-    ['do cash sa ráta', (p3.do_cash_sa_rata ?? []).join(', ')],
+    ['do cash sa ráta', p3.do_cash_sa_rata_ulohy ? `pozície s úlohou ${p3.do_cash_sa_rata_ulohy.map(nazov).join(', ')}` : (p3.do_cash_sa_rata ?? []).join(', ')],
     ['test', p3.test ?? '—'],
     ['mimo pásma', p3.mimo_pasma ?? '—'],
   ] });

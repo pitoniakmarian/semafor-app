@@ -81,3 +81,15 @@ test('zoskupenie porušení a texty stavov', () => {
   assert.equal(g.find((p) => p.id === 'P1').porusenia.length, 0);
   assert.equal(TEXT_STAVU.pri_predaji, 'pri predaji');
 });
+
+test('v1.1: jeden zoznam P1 s časťami (kde), bez P1b; P3 cash = úloha Likvidita', () => {
+  const v11 = {
+    P1_ulohy: { zoznam: { Jadro: { kde: ['EIC'], test: 'široký index' }, Likvidita: { kde: ['EIC', 'IBKR'], test: 'trieda cash' } } },
+    P3_cash: { pasmo_min: 0.05, pasmo_max: 0.2, zaklad: 'celok', do_cash_sa_rata_ulohy: ['Likvidita'], test: 'na konci mesiaca', mimo_pasma: 'nepredáva sa' },
+  };
+  const b = parametre(v11, pct);
+  assert.deepEqual(b.map((x) => x.pravidlo), ['P1', 'P3']);
+  assert.match(b[0].nazov, /celý fond/);
+  assert.deepEqual(b[0].riadky, [['Jadro (EIC)', 'široký index'], ['Likvidita (EIC, IBKR)', 'trieda cash']]);
+  assert.equal(Object.fromEntries(b[1].riadky)['do cash sa ráta'], 'pozície s úlohou Likvidita');
+});

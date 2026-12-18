@@ -13,7 +13,7 @@
     "derived/jadro/stav_brokera.json",
     "derived/jadro/ocenenia.json",
     "derived/jadro/instrumenty.json",
-    "config/policy/policy_v1.json",
+    "config/policy/policy_v1_1.json",
     "imports/runs/posledny.json",
     "imports/runs/<zdroj>-<dátum>.json",
     "derived/politika.json (p3: cash voči pásmu P3, semafor-data engine/modules/politika)",
