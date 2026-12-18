@@ -7,13 +7,13 @@ import { klient } from '../app/core/github.js';
 import { vykresli } from '../app/modules/dennik/obrazovka.js';
 
 const POLICY = {
-  P1_ulohy: { zoznam: { Kotva: { test: 'downside capture < 0.50' }, Hedge: { test: 'riziko a koniec' }, Rast: { test: 'korelácia < 0.70' },
-    Tematicka_stavka: { test: 'falzifikátor s dátumom', horizont_max_mesiacov: 13 } } },
-  P1b_ulohy_eic: { zoznam: { Jadro: { test: 'široký index' }, Naklon: { test: 'menuje náklon' } } },
+  P1_ulohy: { zoznam: { Jadro: { kde: ['EIC'], test: 'široký index' }, Naklon: { kde: ['EIC', 'IBKR'], test: 'menuje náklon' },
+    Kotva: { kde: ['EIC', 'IBKR'], test: 'downside capture < 0.50' },
+    Tematicka_stavka: { kde: ['IBKR'], test: 'falzifikátor s dátumom', horizont_max_mesiacov: 13 } } },
   P2_limity: { akcia_max: 0.05, akcia_max_plati_pre_triedy: ['akcie'], tematicka_pozicia_max: 0.03 },
 };
 const T = new Date('2026-12-14T10:15:00Z');
-const FORM = { typ: 'demo', cast: 'IBKR', ticker: 'akc', smer: 'kup', teza: 'Téza.', uloha: 'Rast', horizont: '2027-06-30', benchmark: 'BMK',
+const FORM = { typ: 'demo', cast: 'IBKR', ticker: 'akc', smer: 'kup', teza: 'Téza.', uloha: 'Kotva', horizont: '2027-06-30', benchmark: 'BMK',
   falzifikator: { metrika: 'vynos_eur', porovnanie: '<', prah: -0.2, datum: '2027-06-30', kedy: 'k_datumu' }, velkost_eur: '', isin: '', spatne: false };
 
 test('41a: nápad má id z času, krok nápad, bez ceny a s nameraným trvaním', () => {
@@ -26,11 +26,12 @@ test('41a: nápad má id z času, krok nápad, bez ceny a s nameraným trvaním'
 });
 
 test('41f: úlohy, ich testy a najdlhší horizont sú z politiky podľa časti fondu', () => {
-  assert.deepEqual(M.ulohy(POLICY, 'IBKR').map((u) => u.kluc), ['Kotva', 'Hedge', 'Rast', 'Tematicka_stavka']);
-  assert.deepEqual(M.ulohy(POLICY, 'EIC').map((u) => u.nazov), ['Jadro', 'Náklon']);
+  assert.deepEqual(M.ulohy(POLICY, 'IBKR').map((u) => u.kluc), ['Naklon', 'Kotva', 'Tematicka_stavka']);
+  assert.deepEqual(M.ulohy(POLICY, 'EIC').map((u) => u.nazov), ['Jadro', 'Náklon', 'Kotva']);
   assert.equal(M.ulohy(POLICY, 'IBKR').find((u) => u.kluc === 'Kotva').test, 'downside capture < 0.50');
   assert.equal(M.maxHorizont(POLICY, 'IBKR', 'Tematicka_stavka', '2026-12-14'), '2028-01-14');
-  assert.equal(M.maxHorizont(POLICY, 'IBKR', 'Rast', '2026-12-14'), null);
+  assert.equal(M.maxHorizont(POLICY, 'IBKR', 'Kotva', '2026-12-14'), null);
+  assert.equal(M.maxHorizont(POLICY, 'EIC', 'Tematicka_stavka', '2026-12-14'), null); // v EIC nesmie byť
   assert.deepEqual(M.ulohy({}, 'IBKR'), []);
 });
 
@@ -50,9 +51,9 @@ test('41b, 41g: plný zápis so štruktúrovaným falzifikátorom; chýbajúce p
   assert.deepEqual(M.kontrola(z, POLICY), []);
   assert.match(M.kontrola({ ...z, falzifikator: { metrika: 'vynos_eur', porovnanie: '<', prah: NaN, datum: '' } }, POLICY).join(), /Falzifikátor/);
   assert.match(M.kontrola(M.plny({ ...FORM, typ: 'realny' }, T), POLICY).join(), /veľkosť v EUR/);
-  assert.match(M.kontrola(M.plny({ ...FORM, uloha: 'Hedge' }, T), POLICY).join(), /Hedge/);
+  assert.match(M.kontrola(M.plny({ ...FORM, uloha: 'Hedge' }, T), POLICY).join(), /úlohu z politiky/); // Hedge v1.1 zanikla
   assert.match(M.kontrola(M.plny({ ...FORM, uloha: 'Tematicka_stavka', horizont: '2028-02-01' }, T), POLICY).join(), /najneskôr 2028-01-14/);
-  assert.match(M.kontrola(M.plny({ ...FORM, cast: 'EIC' }, T), POLICY).join(), /úlohu z politiky/);
+  assert.match(M.kontrola(M.plny({ ...FORM, cast: 'EIC', uloha: 'Tematicka_stavka' }, T), POLICY).join(), /úlohu z politiky/);
   assert.equal(M.falzifikatorText(z.falzifikator), 'Výnos v EUR < −20 % k 2027-06-30');
 });
 
@@ -71,7 +72,7 @@ test('41e: oprava je nová verzia s dôvodom a flagom, pôvodná sa nemení', ()
 test('41b: nápad sa doplní na plný zápis ako nová verzia (veta ostáva)', () => {
   const n = M.napad({ typ: 'demo', ticker: 'AKC', smer: 'kup', veta: 'Nápad.' }, T, 5, '20261214-101500-ab12');
   const v2 = M.novaVerzia(n, 'doplnenie', { form: FORM }, new Date('2026-12-14T18:00:00Z'), 40);
-  assert.deepEqual([v2.krok, v2.veta, v2.druh_zmeny, v2.trvanie_s, v2.uloha], ['plny', 'Nápad.', 'doplnenie', 40, 'Rast']);
+  assert.deepEqual([v2.krok, v2.veta, v2.druh_zmeny, v2.trvanie_s, v2.uloha], ['plny', 'Nápad.', 'doplnenie', 40, 'Kotva']);
   assert.deepEqual(M.kontrola(v2, POLICY, n), []);
 });
 
