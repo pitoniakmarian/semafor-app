@@ -1,12 +1,33 @@
 {
   "id": "politika",
   "nazov": "Politika",
-  "menu": { "mobil": "Politika", "pc": "Politika" },
-  "obrazovky": ["aktuálne znenie (len na čítanie)", "parametre a história verzií", "panel súladu: čo je dnes mimo pravidiel"],
-  "cita_z_jadra": ["config/policy/", "derived/sulad.json"],
+  "menu": {
+    "mobil": "Politika",
+    "pc": "Politika"
+  },
+  "obrazovky": [
+    "panel súladu: čo je dnes mimo pravidiel (P1, P1b, P2, P3) a čo predpisuje politika (44b)",
+    "stav pravidiel P1–P4 s tým, čo sa strojovo neoverí",
+    "parametre P1–P4 zo strojového zápisu politiky (44a)",
+    "história verzií s dátumom schválenia a úpravami zápisu (44c)"
+  ],
+  "cita_z_jadra": [
+    "derived/politika.json (semafor-data engine/modules/politika: súlad nad výpočtom Pozícií, história z config/policy/)",
+    "config/policy/policy_v1.json"
+  ],
   "zapisuje": [],
   "planovane_ulohy": [],
-  "upozornenia": ["porušenie P1 až P3"],
-  "do_snapshotu": ["verzia politiky", "porušenia"],
-  "testy": ["P1 každá pozícia IBKR má práve jednu úlohu", "P2 limity", "P3 pásmo cash"]
+  "upozornenia": [
+    "porušenie P1 až P3 (hlási, nerozhoduje, nenavrhuje predaj)"
+  ],
+  "do_snapshotu": [
+    "verzia politiky",
+    "porušenia (časť Súlad s politikou, rovnaký výpočet)"
+  ],
+  "testy": [
+    "kontrola verzie súboru",
+    "zoskupenie porušení podľa pravidla",
+    "parametre P1–P4 z policy",
+    "umelé porušenie sa zobrazí v paneli (44b); výpočet súladu testuje semafor-data (tests/politika.test.js)"
+  ]
 }

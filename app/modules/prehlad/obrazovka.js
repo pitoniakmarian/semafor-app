@@ -1,6 +1,12 @@
-// Obrazovka Prehľad: horný pás, dátum importu každého zdroja, fronta „treba urobiť“ (úlohy 43a, 43e, 43d).
-import { hornyPas, datumyImportu, fronta } from './vypocet.js';
+// Obrazovka Prehľad: horný pás, graf Hodnota, dátum importu každého zdroja, fronta „treba urobiť“
+// (úlohy 43a, 43b, 43c, 43e, 43d). Cash voči P3 a rad grafu počíta semafor-data (derived/politika.json,
+// derived/prehlad_hodnota.json); appka ich len zobrazuje.
+import { hornyPas, datumyImportu, fronta, cashP3 } from './vypocet.js';
+import { SUBOR_HODNOTY, chybaSuboru as chybaHodnoty, vykresliGraf } from './graf.js';
 import { eur, pct, datum, cas, dnes } from '../../core/format.js';
+
+const SUBOR_SULADU = 'derived/politika.json';
+const stavGrafu = { rad: 'celok' };
 
 export function vykresli({ el, data }) {
   const s = data.jadro.subory;
@@ -11,17 +17,36 @@ export function vykresli({ el, data }) {
   const dlazdica = (id, nazov, hodnota, pod, trieda = '') =>
     el('div', { class: `dlazdica ${trieda}`, id }, el('span', { class: 'jemne' }, nazov), el('strong', {}, hodnota), pod ? el('span', { class: 'jemne' }, pod) : null);
 
+  // 43c: cash voči pásmu P3 z engine (derived/politika.json); kým súbor nie je, z jadra v appke so značkou.
+  const cashDlazdica = (c, zdroj) => (c ? dlazdica('cash-p3', 'Cash (P3)', pct(c.podiel),
+    `pásmo ${pct(c.min, 0)}–${pct(c.max, 0)} · ${c.v_pasme ? 'v pásme' : c.nad_pasmom ? 'nad pásmom' : 'pod pásmom'}${zdroj === 'appka' ? ' · predbežne' : ''}`,
+    c.v_pasme ? '' : 'mimo') : el('span', {}));
+  const cashObal = el('div', { class: 'obal-dlazdice' }, cashDlazdica(cashP3(null, pas), 'appka'));
+  const grafObal = el('div', { class: 'karta graf-karta', id: 'graf-hodnota' }, el('p', { class: 'jemne' }, 'Načítavam graf…'));
+  if (data.gh) {
+    data.gh.text(SUBOR_SULADU).then(JSON.parse)
+      .then((d) => { const c = cashP3(d, pas); if (c.zdroj === 'engine') cashObal.replaceChildren(cashDlazdica(c, 'engine')); })
+      .catch(() => { /* ostáva predbežná dlaždica z jadra */ });
+    data.gh.text(SUBOR_HODNOTY).then(JSON.parse)
+      .then((d) => { const ch = chybaHodnoty(d); if (ch) throw new Error(ch); vykresliGraf(el, grafObal, d, { eur, datum }, stavGrafu); })
+      .catch((e) => grafObal.replaceChildren(el('p', { class: 'jemne' }, e.status === 404
+        ? `Graf Hodnota: súbor ${SUBOR_HODNOTY} ešte nie je v dátach (vytvorí ho večerný import).`
+        : `Graf Hodnota sa nepodarilo načítať: ${e.message || e}`)));
+  } else grafObal.replaceChildren(el('p', { class: 'jemne' }, 'Graf Hodnota: chýba prístup k dátam.'));
+
   return [
     el('div', { class: 'horny-pas' },
       dlazdica('nav-celok', 'Celok', eur(pas.celok), pas.rozne_dni ? 'časti k rôznym dňom' : datum(Object.values(pas.datum_casti)[0])),
       ...Object.entries(pas.casti).sort().map(([c, v]) =>
         dlazdica(`nav-${c.toLowerCase()}`, c, eur(v), `${pct(pas.celok ? v / pas.celok : null)} · k ${datum(pas.datum_casti[c])}`)),
-      pas.cash ? dlazdica('cash-p3', 'Cash (P3)', pct(pas.cash.podiel),
-        `pásmo ${pct(pas.cash.min, 0)}–${pct(pas.cash.max, 0)} · ${pas.cash.v_pasme ? 'v pásme' : 'mimo pásma'}`, pas.cash.v_pasme ? '' : 'mimo') : null,
+      cashObal,
       dlazdica('semafor', 'Semafor', '—', 'od fázy 3')),
     el('p', { id: 'kontrola-uctov', class: pas.sedi ? 'ok jemne' : 'chyba' },
       pas.sedi ? `✓ Súčet účtov sedí so stavom u brokera (${pas.kontrola_uctov.length} účtov, ${eur(pas.stav_uctov_spolu, 2)}).`
         : `✗ Súčet účtov nesedí so stavom u brokera: ${pas.kontrola_uctov.filter((u) => !u.sedi).map((u) => u.ucet).join(', ') || 'chýba stav účtu'}.`),
+
+    el('h2', {}, 'Hodnota'),
+    grafObal,
 
     el('h2', {}, 'Treba urobiť'),
     ulohy.length
