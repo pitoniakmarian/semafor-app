@@ -18,6 +18,13 @@ export function chybaZOdpovede(status, cesta) {
   return new ChybaGitHub('data', `GitHub vrátil chybu ${status} pre ${cesta}.`, status);
 }
 
+// Text → base64 cez UTF-8 (btoa sám diakritiku nezvládne).
+export function base64(text) {
+  let bin = '';
+  for (const b of new TextEncoder().encode(text)) bin += String.fromCharCode(b);
+  return btoa(bin);
+}
+
 export function klient({ token, vlastnik, repo, vetva, fetchFn = globalThis.fetch }) {
   const hlavicky = (accept) => ({
     Accept: accept,
@@ -60,15 +67,12 @@ export function klient({ token, vlastnik, repo, vetva, fetchFn = globalThis.fetc
     // Založí NOVÝ súbor (zápis do denníka). Bez `sha`, takže GitHub existujúci súbor odmietne (422):
     // uložený zápis sa cez appku nedá prepísať (úloha 41e).
     async vytvor(cesta, text, sprava) {
-      const bajty = new TextEncoder().encode(text);
-      let bin = '';
-      for (const b of bajty) bin += String.fromCharCode(b);
       let odp;
       try {
         odp = await fetchFn(obsah(cesta).replace(/\?ref=.*$/, ''), {
           method: 'PUT',
           headers: { ...hlavicky('application/vnd.github+json'), 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: sprava, content: btoa(bin), branch: vetva }),
+          body: JSON.stringify({ message: sprava, content: base64(text), branch: vetva }),
         });
       } catch (e) {
         throw new ChybaGitHub('siet', 'Bez spojenia s GitHubom. Zápis sa neuložil.');
@@ -78,6 +82,64 @@ export function klient({ token, vlastnik, repo, vetva, fetchFn = globalThis.fetc
       if (!odp.ok) throw chybaZOdpovede(odp.status, cesta);
       const data = await odp.json();
       return { cesta, commit: data?.commit?.sha ?? null };
+    },
+    // Obsah súboru aj jeho sha (na prepis s kontrolou, že ho medzitým nikto nezmenil).
+    async textSoSha(cesta) {
+      const odp = await ziadost(obsah(cesta), 'application/vnd.github+json', cesta);
+      const data = await odp.json();
+      if (data?.type !== 'file' || typeof data.content !== 'string') throw new ChybaGitHub('data', `${cesta} nie je súbor.`);
+      const bin = atob(data.content.replace(/\s/g, ''));
+      return { text: new TextDecoder().decode(Uint8Array.from(bin, (z) => z.charCodeAt(0))), sha: data.sha };
+    },
+    // Prepíše existujúci súbor (config). GitHub prepis odmietne (409), ak sa súbor od načítania zmenil.
+    async aktualizuj(cesta, text, sprava, sha) {
+      let odp;
+      try {
+        odp = await fetchFn(obsah(cesta).replace(/\?ref=.*$/, ''), {
+          method: 'PUT',
+          headers: { ...hlavicky('application/vnd.github+json'), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: sprava, content: base64(text), branch: vetva, sha }),
+        });
+      } catch (e) {
+        throw new ChybaGitHub('siet', 'Bez spojenia s GitHubom. Zmena sa neuložila.');
+      }
+      if (odp.status === 409 || odp.status === 422) throw new ChybaGitHub('zmeneny', `${cesta} sa medzitým zmenil. Obnov obrazovku a urob zmenu znova.`, odp.status);
+      if (odp.status === 403) throw new ChybaGitHub('limit', 'GitHub zápis odmietol: token potrebuje právo Contents: Read and write.', odp.status);
+      if (!odp.ok) throw chybaZOdpovede(odp.status, cesta);
+      const data = await odp.json();
+      return { cesta, commit: data?.commit?.sha ?? null, sha: data?.content?.sha ?? null };
+    },
+    // Viac nových súborov v JEDNOM commite (Git Data API): ref → strom → commit → posun ref bez force.
+    // Večerný import tak nikdy nevidí polovičný priečinok. Existujúci súbor sa neprepíše (kontrola pred volaním).
+    async commitSuborov(subory, sprava) {
+      const api = `${API}/repos/${vlastnik}/${repo}/git`;
+      const posli = async (url, metoda, telo, cesta) => {
+        let odp;
+        try {
+          odp = await fetchFn(url, { method: metoda, cache: 'no-store',
+            headers: { ...hlavicky('application/vnd.github+json'), ...(telo ? { 'Content-Type': 'application/json' } : {}) },
+            ...(telo ? { body: JSON.stringify(telo) } : {}) });
+        } catch (e) { throw new ChybaGitHub('siet', 'Bez spojenia s GitHubom. Nič sa neuložilo.'); }
+        if (odp.status === 403) throw new ChybaGitHub('limit', 'GitHub zápis odmietol: token potrebuje právo Contents: Read and write.', odp.status);
+        if (!odp.ok) { const ch = chybaZOdpovede(odp.status, cesta); ch.status = odp.status; throw ch; }
+        return odp.json();
+      };
+      for (let pokus = 1; ; pokus++) {
+        const ref = await posli(`${api}/ref/heads/${encodeURIComponent(vetva)}`, 'GET', null, `vetva ${vetva}`);
+        const rodic = ref.object.sha;
+        const commitRodica = await posli(`${api}/commits/${rodic}`, 'GET', null, 'commit');
+        const strom = await posli(`${api}/trees`, 'POST', { base_tree: commitRodica.tree.sha,
+          tree: subory.map((s) => ({ path: s.cesta, mode: '100644', type: 'blob', content: s.text })) }, 'strom');
+        const commit = await posli(`${api}/commits`, 'POST', { message: sprava, tree: strom.sha, parents: [rodic] }, 'commit');
+        try {
+          await posli(`${api}/refs/heads/${encodeURIComponent(vetva)}`, 'PATCH', { sha: commit.sha, force: false }, `vetva ${vetva}`);
+          return { commit: commit.sha, subory: subory.map((s) => s.cesta) };
+        } catch (e) {
+          // 422 = vetva sa medzitým posunula (napr. ranný import): skúsi znova na novom vrchole.
+          if (e.status === 422 && pokus < 3) continue;
+          throw e;
+        }
+      }
     },
     // Posledný commit, ktorý zmenil cestu (na dátum posledného importu).
     async poslednaZmena(cesta) {

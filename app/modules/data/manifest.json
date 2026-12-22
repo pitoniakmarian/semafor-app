@@ -7,14 +7,16 @@
   },
   "obrazovky": [
     "stav importov: posledný beh, výsledok kontrol a text chyby každého zdroja; súbory jadra",
-    "nahratie EIC CSV (raz mesačne, 45b)",
-    "mapovanie inštrumentov (45c)"
+    "nahratie EIC CSV (raz mesačne, 45b): maskovanie zmlúv v zariadení, kontrola súborov a stĺpcov, jeden commit do imports/raw/eic/<dátum>/",
+    "mapovanie inštrumentov (45c): zoznam config/instruments.json, úprava a nový titul (trieda aktív, tickery, úloha P1), tituly bez záznamu z večerného behu"
   ],
   "cita_z_jadra": [
     "imports/runs/posledny.json",
     "imports/runs/<zdroj>-<dátum>.json",
     "derived/jadro/",
-    "config/instruments.json"
+    "config/instruments.json",
+    "config/accounts.json",
+    "config/policy/policy_v1_1.json"
   ],
   "zapisuje": [
     "imports/raw/eic/",
@@ -30,6 +32,8 @@
   ],
   "testy": [
     "kusy z transakcií = kusy u brokera (semafor-data)",
-    "stav zdroja: posledný beh, kontroly, text chyby sťahovania aj kontroly (45a, 45d)"
+    "stav zdroja: posledný beh, kontroly, text chyby sťahovania aj kontroly (45a, 45d)",
+    "maskovanie zmlúv a kontrola EIC CSV pred odoslaním, jeden commit (45b)",
+    "kontrola a zápis config/instruments.json v pôvodnom tvare, úloha P1 podľa časti (45c)"
   ]
 }
