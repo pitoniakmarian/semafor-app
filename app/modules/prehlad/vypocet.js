@@ -4,7 +4,7 @@
 import { dniMedzi } from '../../core/format.js';
 
 const PORADIE_ZDROJOV = ['eic', 'ibkr', 'ceny', 'kurzy'];
-export const NAZOV_ZDROJA = { eic: 'EIC', ibkr: 'IBKR', ceny: 'Ceny', kurzy: 'Kurzy ECB' };
+export const NAZOV_ZDROJA = { eic: 'EIC', ibkr: 'IBKR', ceny: 'Ceny', kurzy: 'Kurzy EUR (IBKR)' };
 const poradie = (z) => { const i = PORADIE_ZDROJOV.indexOf(z); return i < 0 ? 99 : i; };
 
 // ---------- 43a: horný pás ----------
@@ -98,11 +98,30 @@ export function datumyImportu({ posledny = null, zdroje = {} } = {}) {
   });
 }
 
+// Kurzy voči EUR: záznam behu nesie dátum súboru s históriou ECB pred 2026, nie deň posledného kurzu.
+// Kurzy od 2026 prichádzajú s každým výpisom IBKR, preto sa deň berie z jadra (kurzy.json: [{ datum, zdroj, … }]).
+export function poslednyKurz(kurzy) {
+  return (Array.isArray(kurzy) ? kurzy : []).reduce((max, k) => (k.datum > (max ?? '') ? k.datum : max), null);
+}
+
+// Behy, v ktorých má zdroj kurzy datum_dat = deň posledného kurzu v jadre (null, ak ho jadro nemá)
+// a datum_historie = dátum súboru ECB. Ostatné zdroje sa nemenia, vstup sa neprepisuje.
+export function sDnomKurzov(behy, kurzy) {
+  const den = poslednyKurz(kurzy);
+  const uprav = (z) => (z?.zdroj === 'kurzy' ? { ...z, datum_dat: den, datum_historie: z.datum_dat ?? null } : z);
+  const { posledny = null, zdroje = {} } = behy ?? {};
+  return {
+    ...behy,
+    posledny: posledny?.zdroje ? { ...posledny, zdroje: posledny.zdroje.map(uprav) } : posledny,
+    zdroje: Object.fromEntries(Object.entries(zdroje).map(([k, z]) => [k, uprav(z)])),
+  };
+}
+
 // ---------- 43d: fronta „treba urobiť“ ----------
 // Limity zastarania v dňoch (dnes − dátum). Večerný import beží po–pi; IBKR dáva výpis za predchádzajúci
 // pracovný deň, takže bežne je dátum dát IBKR najviac 4 dni starý (po: štvrtok). EIC sa importuje ručne raz mesačne.
-// Kurzy ECB sú história pred 2026 a nezastarávajú.
-export const LIMITY_ZASTARANIA = { beh: 4, ibkr: 4, ceny: 4, eic: 45 };
+// Kurzy EUR prichádzajú s výpisom IBKR, majú teda rovnaký limit (deň z jadra, pozri sDnomKurzov).
+export const LIMITY_ZASTARANIA = { beh: 4, ibkr: 4, ceny: 4, kurzy: 4, eic: 45 };
 
 export function fronta({ posledny = null, zdroje = {} } = {}, dnes, limity = LIMITY_ZASTARANIA) {
   const polozky = [];
@@ -158,7 +177,7 @@ export function fronta({ posledny = null, zdroje = {} } = {}, dnes, limity = LIM
         polozky.push({ druh: 'zastarany_import', zavaznost: 'varovanie', zdroj: r.zdroj,
           text: `Dáta ${r.nazov} sú ${vek} dní staré (limit ${limit}).`,
           detail: null, cas: r.posledny_beh, odkaz: null,
-          akcia: r.zdroj === 'eic' ? 'Nahraj mesačný export EIC.' : `Skontroluj zdroj ${r.nazov} a večerný import.` });
+          akcia: r.zdroj === 'eic' ? 'Nahraj mesačný export EIC.' : r.zdroj === 'kurzy' ? 'Kurzy prichádzajú s výpisom IBKR: skontroluj import IBKR.' : `Skontroluj zdroj ${r.nazov} a večerný import.` });
       }
     }
   }

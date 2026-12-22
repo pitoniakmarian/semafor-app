@@ -1,5 +1,6 @@
 // Obrazovka Dáta a importy: stav importov a chyby (45a, 45d), nahratie EIC CSV (45b), mapovanie inštrumentov (45c).
 import { stavZdrojov } from './vypocet.js';
+import { sDnomKurzov } from '../prehlad/vypocet.js';
 import * as N from './nahratie.js';
 import * as I from './mapovanie.js';
 import { nazovUlohy } from '../dennik/model.js';
@@ -21,7 +22,7 @@ export function vykresli({ el, data, citajSubor = (f) => f.text() }) {
 
   // ---------- stav importov (45a, 45d) ----------
   function stav() {
-    const riadky = stavZdrojov(data.behy);
+    const riadky = stavZdrojov(sDnomKurzov(data.behy, data.jadro?.subory?.kurzy));
     const p = data.behy?.posledny;
     return [
       p ? el('p', { class: p.vysledok === 'ok' ? 'ok' : 'chyba', id: 'posledny-beh' },
@@ -33,7 +34,8 @@ export function vykresli({ el, data, citajSubor = (f) => f.text() }) {
         el('h2', {}, r.nazov, ' ', el('span', { class: `stitok ${r.vysledok === 'ok' ? 'ok' : 'zle'}` }, r.vysledok === 'ok' ? 'OK' : r.vysledok ?? '?')),
         el('p', { class: 'jemne' }, `Dáta k ${datum(r.datum_dat)} · posledný beh ${cas(r.posledny_beh)}`,
           r.odkaz ? [' · ', el('a', { href: r.odkaz, target: '_blank', rel: 'noopener' }, 'Actions')] : null),
-        r.zaznam && r.zaznam.cas !== r.posledny_beh
+        r.datum_historie ? el('p', { class: 'jemne' }, `Od roku 2026 denne z výpisov IBKR. História pred rokom 2026: súbor ECB z ${datum(r.datum_historie)}, ďalej sa nesťahuje.`)
+          : r.zaznam && r.zaznam.cas !== r.posledny_beh
           ? el('p', { class: 'jemne' }, `Posledné nové dáta alebo chyba: ${cas(r.zaznam.cas)} (${r.zaznam.vysledok})`) : null,
         r.chyby.length ? el('ul', { class: 'chyby', role: 'alert' }, r.chyby.map((t) => el('li', { class: 'chyba' }, t))) : null,
         r.kontroly.length ? el('ul', { class: 'kontroly' }, r.kontroly.map((k) => el('li', {},
