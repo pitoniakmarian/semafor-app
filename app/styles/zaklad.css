@@ -87,6 +87,16 @@ table.vysledok td:first-child { color: var(--jemne); }
 .historia ul { padding-left: 1.1rem; margin: .2rem 0 .5rem; }
 details.karta { padding: .5rem .8rem; }
 details.karta summary { cursor: pointer; }
+.pocitadlo { padding-top: .6rem; }
+.pocitadlo .velke { font-size: 1.4rem; }
+.pocitadlo summary { cursor: pointer; margin-top: .6rem; }
+.pocitadlo td, .pocitadlo th { text-align: right; }
+.pocitadlo td { white-space: nowrap; }
+.pocitadlo td:first-child, .pocitadlo th:first-child { text-align: left; }
+.merac { height: .5rem; background: #333; border-radius: .25rem; overflow: hidden; margin: .4rem 0; }
+.merac span { display: block; height: 100%; background: var(--akcent); }
+.pocitadlo.nad .merac span { background: var(--chyba); }
+.pocitadlo.nad .velke { color: var(--chyba); }
 
 /* Graf Hodnota (43b): farby radov = slot 1 a 2 tmavej palety (dataviz, validované na tmavom povrchu) */
 .graf-karta { --rad-h: #338ced; --rad-v: #e76624; --rad-s: #00a888; }

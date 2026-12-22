@@ -1,8 +1,8 @@
 // Obrazovka Politika (úlohy 44a–44c): panel „čo je dnes mimo pravidiel“, parametre P1–P4 a história verzií.
 // Súlad a história sú z derived/politika.json (semafor-data, ten istý výpočet ako snapshot pre Claude);
 // parametre z config/policy/policy_v1_2.json. Modul hlási porušenie, nerozhoduje a nenavrhuje predaj.
-import { SUBOR_POLITIKY, chybaSuboru, poruseniaPodlaPravidla, parametre, TEXT_STAVU } from './vypocet.js';
-import { pct, datum } from '../../core/format.js';
+import { SUBOR_POLITIKY, chybaSuboru, poruseniaPodlaPravidla, parametre, pocitadlo, TEXT_STAVU, TYP_PREDAJA } from './vypocet.js';
+import { pct, eur, cislo, datum } from '../../core/format.js';
 
 export function vykresli({ el, data }) {
   const obal = el('div', { id: 'politika' }, el('h1', {}, 'Politika'), el('p', { class: 'jemne' }, 'Načítavam súlad…'));
@@ -42,6 +42,8 @@ export function obsah(el, d, policy) {
       : el('p', { id: 'panel-suladu', class: 'ok' }, '✓ Nič. P1–P3 sú v pravidlách.'),
     el('p', { class: 'jemne' }, 'Modul hlási porušenie, nerozhoduje. Predaj ospravedlňuje iba vyvrátená téza (P4).'),
 
+    ...pocitadloP4b(el, d.p4b),
+
     el('table', { id: 'stav-pravidiel' },
       el('thead', {}, el('tr', {}, el('th', {}, 'Pravidlo'), el('th', {}, 'Stav'))),
       el('tbody', {}, skupiny.map((p) => el('tr', { 'data-pravidlo': p.id },
@@ -50,6 +52,42 @@ export function obsah(el, d, policy) {
           TEXT_STAVU[p.stav] ?? p.stav, p.porusenia.length ? ` (${p.porusenia.length})` : null))))),
 
     ...parametreAHistoria(el, d, policy),
+  ];
+}
+
+// Počítadlo P4(b) (úloha 79): realizovaný zisk roka z lotov pod rok voči limitu. Číslo počíta semafor-data.
+function pocitadloP4b(el, b) {
+  const p = pocitadlo(b);
+  if (!p) return [];
+  const suma = (n) => (n === null || n === undefined ? '?' : eur(n, 2));
+  return [
+    el('h2', {}, `Realizovaný zisk ${b.rok} (P4)`),
+    el('div', { class: p.stav === 'nad' ? 'karta pocitadlo nad' : 'karta pocitadlo', id: 'pocitadlo-p4b' },
+      p.stav === 'chyba'
+        ? el('p', { class: 'chyba' }, `Súčet sa nedá určiť: ${b.chyby.join('; ')}.`)
+        : [
+          el('div', { class: 'riadok-cisel' },
+            el('strong', { class: 'velke' }, eur(b.zisk_pod_rok_eur, 2)),
+            el('span', { class: 'jemne' }, `limit ${eur(b.limit_eur)}`)),
+          el('div', { class: 'merac', role: 'img', 'aria-label': `Vyčerpané ${cislo(p.podiel * 100, 0)} % limitu` },
+            el('span', { style: `width: ${p.sirka}%` })),
+          el('div', {}, p.stav === 'nad' ? `Limit prekročený o ${eur(b.zisk_pod_rok_eur - b.limit_eur, 2)}.` : `Do limitu zostáva ${eur(b.zostava_eur, 2)}.`),
+        ],
+      el('p', { class: 'jemne' }, 'Zisk z lotov držaných menej ako rok, FIFO, bez poplatkov. Straty sa neodpočítavajú, loty nad rok sa nerátajú.'),
+      el('table', {},
+        el('thead', {}, el('tr', {}, el('th', {}, 'Časť'), el('th', {}, 'Zisk < 1 rok'), el('th', {}, 'Strata < 1 rok'), el('th', {}, 'Nad rok'))),
+        el('tbody', {}, Object.entries(b.casti).map(([c, x]) => el('tr', { 'data-cast': c },
+          el('td', {}, c, el('div', { class: 'jemne' }, `k ${datum(b.datum_casti[c])}`)),
+          el('td', {}, suma(x.zisk_pod_rok_eur)), el('td', {}, suma(x.strata_pod_rok_eur)), el('td', {}, suma(x.vysledok_nad_rok_eur)))))),
+      b.predaje.length ? el('details', {},
+        el('summary', {}, `Predaje v roku ${b.rok} (${b.predaje.length})`),
+        el('div', { class: 'loty' }, el('table', { class: 'tabulka-lotov' },
+          el('thead', {}, el('tr', {}, el('th', {}, 'Predaj'), el('th', {}, 'Titul'), el('th', {}, 'Nákup'), el('th', {}, 'Zisk'))),
+          el('tbody', {}, b.predaje.map((x) => el('tr', { class: x.nad_rok ? '' : 'pod-rok' },
+            el('td', {}, datum(x.datum)),
+            el('td', {}, x.ticker, el('div', { class: 'jemne' }, TYP_PREDAJA[x.typ] ?? x.typ)),
+            el('td', {}, datum(x.datum_nakupu), el('div', { class: 'jemne' }, x.nad_rok ? 'nad rok' : 'pod rok')),
+            el('td', {}, eur(x.zisk_eur, 2)))))))) : el('p', { class: 'jemne' }, `V roku ${b.rok} nie je v dátach žiadny predaj.`)),
   ];
 }
 
