@@ -48,13 +48,24 @@ test('43a: NAV celku a časti = súčet účtov k poslednému dňu časti; sedí
 });
 
 test('43a: nesúlad účtu so stavom u brokera (aj chýbajúci stav) sa ukáže', () => {
-  const zle = { ...jadro, ocenenia: jadro.ocenenia.map((o) => (o.ucet === 'e2' ? { ...o, hodnota_eur: 299.98 } : o)) };
+  const zle = { ...jadro, ocenenia: jadro.ocenenia.map((o) => (o.ucet === 'e2' ? { ...o, hodnota_eur: 299.94 } : o)) };
   const p = hornyPas(zle, policy);
   assert.equal(p.sedi, false);
   assert.deepEqual(p.kontrola_uctov.filter((u) => !u.sedi).map((u) => u.ucet), ['e2']);
   const bez = hornyPas({ ...jadro, ocenenia: jadro.ocenenia.filter((o) => o.ucet !== 'ib') }, policy);
   assert.equal(bez.sedi, false);
   assert.equal(bez.kontrola_uctov.find((u) => u.ucet === 'ib').stav_uctu_eur, null);
+});
+
+test('43a: rozdiel zo zaokrúhlenia pozícií na centy (do 0,05 € na účet) nie je nesúlad, rovnako ako pri importe', () => {
+  const so = (e1, ib) => hornyPas({ ...jadro, ocenenia: jadro.ocenenia.map((o) =>
+    (o.ucet === 'e1' ? { ...o, hodnota_eur: e1 } : o.ucet === 'ib' && o.datum === '2026-12-11' ? { ...o, hodnota_eur: ib } : o)) }, policy);
+  const cent = so(700, 350.49);
+  assert.equal(cent.sedi, true);
+  assert.equal(cent.kontrola_uctov.find((u) => u.ucet === 'ib').rozdiel_eur, 0.01);
+  assert.equal(so(699.95, 350.45).sedi, true, 'hranica 0,05 € platí pre každý účet zvlášť');
+  assert.equal(so(700, 350.44).sedi, false);
+  assert.equal(so(700, 350.56).sedi, false);
 });
 
 test('horný pás: cash = hotovosť + ETF.cash voči pásmu P3 z politiky', () => {
