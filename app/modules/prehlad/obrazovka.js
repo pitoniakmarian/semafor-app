@@ -43,7 +43,7 @@ export function vykresli({ el, data }) {
       dlazdica('semafor', 'Semafor', '—', 'od fázy 3')),
     el('p', { id: 'kontrola-uctov', class: pas.sedi ? 'ok jemne' : 'chyba' },
       pas.sedi ? `✓ Súčet účtov sedí so stavom u brokera (${pas.kontrola_uctov.length} účtov, ${eur(pas.stav_uctov_spolu, 2)}).`
-        : `✗ Súčet účtov nesedí so stavom u brokera: ${pas.kontrola_uctov.filter((u) => !u.sedi).map((u) => u.ucet).join(', ') || 'chýba stav účtu'}.`),
+        : `✗ Súčet účtov nesedí so stavom u brokera: ${pas.kontrola_uctov.filter((u) => !u.sedi).map((u) => `${u.ucet} (${u.rozdiel_eur === null ? 'chýba stav účtu' : `rozdiel ${eur(u.rozdiel_eur, 2)}`})`).join(', ') || 'chýbajú dáta'}.`),
 
     el('h2', {}, 'Hodnota'),
     grafObal,

@@ -10,7 +10,11 @@ const poradie = (z) => { const i = PORADIE_ZDROJOV.indexOf(z); return i < 0 ? 99
 // ---------- 43a: horný pás ----------
 // Hodnota časti = súčet stavu u brokera (pozície + hotovosť + časové rozlíšenie) k poslednému dňu dát časti,
 // rovnako ako snapshot. Kontrola: pre každý účet sa súčet pozícií rovná stavu účtu u brokera
-// (ocenenia so zdrojom broker_stav_uctu), na cent.
+// (ocenenia so zdrojom broker_stav_uctu) s toleranciou na zaokrúhlenie.
+// Každá pozícia je v jadre zaokrúhlená na centy zvlášť, preto sa súčet môže od stavu účtu líšiť o pár centov.
+// Hodnota je rovnaká ako TOLERANCIA_EUR v semafor-data engine/core/kontrola.js (kontrola pri importe); meniť spolu.
+export const TOLERANCIA_EUR = 0.05;
+
 export function hornyPas({ ucty = [], stav_brokera = [], ocenenia = [], instrumenty = [] }, policy = {}) {
   const ucetPodlaId = new Map(ucty.map((u) => [u.id, u]));
   const cast = (ucet) => ucetPodlaId.get(ucet)?.broker ?? '?';
@@ -36,8 +40,9 @@ export function hornyPas({ ucty = [], stav_brokera = [], ocenenia = [], instrume
     const stav = ocenenia.filter((o) => o.ucet === ucet && o.datum === d && o.zdroj === 'broker_stav_uctu')
       .reduce((a, o) => a + o.hodnota_eur, 0);
     const maStav = ocenenia.some((o) => o.ucet === ucet && o.datum === d && o.zdroj === 'broker_stav_uctu');
-    return { ucet, cast: cast(ucet), datum: d, pozicie_eur: pozicie, stav_uctu_eur: maStav ? stav : null,
-      sedi: maStav && Math.abs(pozicie - stav) < 0.005 };
+    const rozdiel = maStav ? Math.round((pozicie - stav) * 100) / 100 : null;
+    return { ucet, cast: cast(ucet), datum: d, pozicie_eur: pozicie, stav_uctu_eur: maStav ? stav : null, rozdiel_eur: rozdiel,
+      sedi: maStav && Math.abs(rozdiel) <= TOLERANCIA_EUR };
   }).sort((a, b) => a.cast.localeCompare(b.cast) || a.ucet.localeCompare(b.ucet));
   const stavUctovSpolu = kontrolaUctov.reduce((a, u) => a + (u.stav_uctu_eur ?? 0), 0);
 
@@ -55,7 +60,7 @@ export function hornyPas({ ucty = [], stav_brokera = [], ocenenia = [], instrume
     rozne_dni: new Set(Object.values(datumCasti)).size > 1,
     kontrola_uctov: kontrolaUctov,
     stav_uctov_spolu: stavUctovSpolu,
-    sedi: kontrolaUctov.length > 0 && kontrolaUctov.every((u) => u.sedi) && Math.abs(stavUctovSpolu - celok) < 0.005,
+    sedi: kontrolaUctov.length > 0 && kontrolaUctov.every((u) => u.sedi),
     cash: p3 ? { eur: cashEur, podiel, min: p3.pasmo_min, max: p3.pasmo_max,
       v_pasme: podiel !== null && podiel >= p3.pasmo_min && podiel <= p3.pasmo_max } : null,
   };
