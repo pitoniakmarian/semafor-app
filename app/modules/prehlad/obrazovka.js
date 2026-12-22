@@ -1,7 +1,7 @@
 // Obrazovka Prehľad: horný pás, graf Hodnota, dátum importu každého zdroja, fronta „treba urobiť“
 // (úlohy 43a, 43b, 43c, 43e, 43d). Cash voči P3 a rad grafu počíta semafor-data (derived/politika.json,
 // derived/prehlad_hodnota.json); appka ich len zobrazuje.
-import { hornyPas, datumyImportu, fronta, cashP3 } from './vypocet.js';
+import { hornyPas, datumyImportu, fronta, cashP3, sDnomKurzov } from './vypocet.js';
 import { SUBOR_HODNOTY, chybaSuboru as chybaHodnoty, vykresliGraf } from './graf.js';
 import { eur, pct, datum, cas, dnes } from '../../core/format.js';
 
@@ -11,8 +11,9 @@ const stavGrafu = { rad: 'celok' };
 export function vykresli({ el, data }) {
   const s = data.jadro.subory;
   const pas = hornyPas(s, data.policy ?? {});
-  const importy = datumyImportu(data.behy);
-  const ulohy = fronta(data.behy, dnes());
+  const behy = sDnomKurzov(data.behy, s.kurzy);
+  const importy = datumyImportu(behy);
+  const ulohy = fronta(behy, dnes());
 
   const dlazdica = (id, nazov, hodnota, pod, trieda = '') =>
     el('div', { class: `dlazdica ${trieda}`, id }, el('span', { class: 'jemne' }, nazov), el('strong', {}, hodnota), pod ? el('span', { class: 'jemne' }, pod) : null);
