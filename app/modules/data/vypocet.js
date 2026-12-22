@@ -28,6 +28,7 @@ export function stavZdrojov({ posledny = null, zdroje = {} } = {}) {
       zdroj,
       nazov: NAZOV_ZDROJA[zdroj] ?? zdroj,
       datum_dat: z?.datum_dat ?? null,
+      datum_historie: z?.datum_historie ?? null,   // len kurzy: súbor ECB pred 2026
       posledny_beh: vBehu ? posledny.cas : z?.cas ?? null,
       odkaz: vBehu ? posledny.beh?.url ?? null : null,
       vysledok: z?.vysledok ?? null,

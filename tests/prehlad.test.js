@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { hornyPas, datumyImportu, fronta, LIMITY_ZASTARANIA } from '../app/modules/prehlad/vypocet.js';
+import { hornyPas, datumyImportu, fronta, sDnomKurzov, LIMITY_ZASTARANIA } from '../app/modules/prehlad/vypocet.js';
 import { stavZdrojov, textyChyb } from '../app/modules/data/vypocet.js';
 import { najnovsieZaznamy } from '../app/core/behy.js';
 import { cislo, dniMedzi, dnes } from '../app/core/format.js';
@@ -94,13 +94,37 @@ test('43e: dátum posledného importu pre každý zdroj (z posledného behu, ina
     [['eic', '2026-12-12', '2026-12-12T18:10:00Z'], ['ibkr', '2026-12-13', '2026-12-14T22:35:00Z']]);
 });
 
+// Kurzy v jadre: história ECB pred 2026, potom denne IBKR.
+const kurzyJadra = [{ datum: '2025-12-31', zdroj: 'ecb' }, { datum: '2026-12-10', zdroj: 'ibkr' }, { datum: '2026-12-13', zdroj: 'ibkr' }];
+
+test('kurzy EUR: dátum dát je deň posledného kurzu v jadre, nie dátum súboru ECB', () => {
+  const behy = { posledny: behOk, zdroje: { ...zdrojeSubory, kurzy: { ...ok('kurzy', '2026-12-08'), cas: '2026-12-08T23:27:00Z' } } };
+  const b = sDnomKurzov(behy, kurzyJadra);
+  const r = datumyImportu(b).find((x) => x.zdroj === 'kurzy');
+  assert.deepEqual([r.nazov, r.datum_dat, r.posledny_beh], ['Kurzy EUR (IBKR)', '2026-12-13', behOk.cas]);
+  const d = stavZdrojov(b).find((x) => x.zdroj === 'kurzy');
+  assert.deepEqual([d.datum_dat, d.datum_historie], ['2026-12-13', '2026-12-08']);
+  assert.equal(stavZdrojov(b).find((x) => x.zdroj === 'eic').datum_historie, null);
+  assert.equal(behOk.zdroje.at(-1).datum_dat, '2026-12-08', 'vstup sa neprepisuje');
+  assert.deepEqual(datumyImportu(sDnomKurzov({ posledny: null, zdroje: behy.zdroje }, kurzyJadra)).at(-1).datum_dat, '2026-12-13', 'aj bez posledny.json');
+  assert.equal(datumyImportu(sDnomKurzov(behy, undefined)).at(-1).datum_dat, null, 'bez kurzov v jadre sa dátum ECB nevydáva za dátum kurzov');
+});
+
+test('kurzy EUR: staršie ako 4 dni sú vo fronte', () => {
+  const behy = { posledny: { ...behOk, cas: '2026-12-18T07:00:00Z', zdroje: [ok('kurzy', '2026-12-08')] }, zdroje: {} };
+  assert.deepEqual(fronta(sDnomKurzov(behy, kurzyJadra), '2026-12-17'), []);
+  const f = fronta(sDnomKurzov(behy, kurzyJadra), '2026-12-18');
+  assert.deepEqual(f.map((x) => [x.druh, x.zdroj]), [['zastarany_import', 'kurzy']]);
+  assert.match(f[0].akcia, /IBKR/);
+});
+
 test('43d: čerstvé dáta a zelený beh = prázdna fronta', () => {
-  assert.deepEqual(fronta({ posledny: behOk, zdroje: zdrojeSubory }, '2026-12-15'), []);
+  assert.deepEqual(fronta(sDnomKurzov({ posledny: behOk, zdroje: zdrojeSubory }, kurzyJadra), '2026-12-15'), []);
 });
 
 test('43d: červený beh importu je vo fronte s odkazom na beh', () => {
   const cerveny = { ...behOk, vysledok: 'chyba', zdroje: behOk.zdroje.map((z) => (z.zdroj === 'eic' ? { ...z, vysledok: 'chyba', chyby: ['lot bez ceny'] } : z)) };
-  const f = fronta({ posledny: cerveny, zdroje: {} }, '2026-12-15');
+  const f = fronta(sDnomKurzov({ posledny: cerveny, zdroje: {} }, kurzyJadra), '2026-12-15');
   assert.deepEqual(f.map((x) => x.druh), ['cerveny_beh']);
   assert.match(f[0].text, /chybou \(EIC\)/);
   assert.equal(f[0].odkaz, 'https://github.com/o/r/actions/runs/1');
@@ -109,19 +133,19 @@ test('43d: červený beh importu je vo fronte s odkazom na beh', () => {
 test('43d: expirovaný token IBKR (1012) je vo fronte s návodom', () => {
   const token = { ...behOk, vysledok: 'chyba', zdroje: behOk.zdroje.map((z) => (z.zdroj === 'ibkr'
     ? { ...z, vysledok: 'chyba', stiahnutie: { ok: false, kod: '1012', chyba: 'IBKR SendRequest: 1012 Token has expired.' } } : z)) };
-  const f = fronta({ posledny: token, zdroje: {} }, '2026-12-15');
+  const f = fronta(sDnomKurzov({ posledny: token, zdroje: {} }, kurzyJadra), '2026-12-15');
   assert.deepEqual(f.map((x) => x.druh), ['cerveny_beh', 'token_ibkr']);
   assert.match(f[1].text, /1012/);
   assert.match(f[1].akcia, /IBKR_FLEX_TOKEN/);
   // iná chyba sťahovania nie je token
   const ina = { ...token, zdroje: token.zdroje.map((z) => (z.zdroj === 'ibkr' ? { ...z, stiahnutie: { ok: false, chyba: 'IBKR GetStatement: 1003 …' } } : z)) };
-  assert.deepEqual(fronta({ posledny: ina, zdroje: {} }, '2026-12-15').map((x) => x.druh), ['cerveny_beh']);
+  assert.deepEqual(fronta(sDnomKurzov({ posledny: ina, zdroje: {} }, kurzyJadra), '2026-12-15').map((x) => x.druh), ['cerveny_beh']);
 });
 
 test('43d: zastaraný import (beh aj dátum dát zdroja nad limitom) je vo fronte', () => {
   // 21. 12.: beh 7 dní, IBKR 8 dní, ceny 7 dní; EIC 9 dní je pod limitom 45.
-  const f = fronta({ posledny: behOk, zdroje: {} }, '2026-12-21');
-  assert.deepEqual(f.map((x) => [x.druh, x.zdroj]), [['zastarany_import', 'beh'], ['zastarany_import', 'ibkr'], ['zastarany_import', 'ceny']]);
+  const f = fronta(sDnomKurzov({ posledny: behOk, zdroje: {} }, kurzyJadra), '2026-12-21');
+  assert.deepEqual(f.map((x) => [x.druh, x.zdroj]), [['zastarany_import', 'beh'], ['zastarany_import', 'ibkr'], ['zastarany_import', 'ceny'], ['zastarany_import', 'kurzy']]);
   assert.match(f[0].text, /nebežal 7 dní/);
   // na hrane limitu ešte nie (po: dáta IBKR zo štvrtka = 4 dni)
   assert.deepEqual(fronta({ posledny: { ...behOk, cas: '2026-12-14T22:35:00Z', zdroje: [ok('ibkr', '2026-12-10')] }, zdroje: {} }, '2026-12-14'), []);
