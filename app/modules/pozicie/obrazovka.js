@@ -60,7 +60,7 @@ function zobraz(el, obal, d) {
     el('p', { class: 'jemne', id: 'pozicie-sucet' },
       `${s.pocet} pozícií · ${eur(s.hodnota_eur)} · ${pct(s.vaha_celok)} celku · nerealizovaný zisk ${znamienko(s.zisk_eur, (n) => eur(n))}`),
     el('div', { class: 'zoznam-pozicii' }, vybrane.map((p) => karta(el, p, d, prekresli))),
-    el('p', { class: 'jemne' }, 'Úloha: jeden zoznam P1 pre celý fond (politika v1.1). Zisk = hodnota − nákupná cena lotov v EUR (kurz dňa nákupu, bez poplatkov); p. a. = ročný výnos otvorených lotov vážený peniazmi, len pri priemernej držbe aspoň 1 rok. '
+    el('p', { class: 'jemne' }, 'Úloha: jeden zoznam P1 pre celý fond (politika v1.2). Zisk = hodnota − nákupná cena lotov v EUR (kurz dňa nákupu, bez poplatkov); p. a. = ročný výnos otvorených lotov vážený peniazmi, len pri priemernej držbe aspoň 1 rok. '
       + 'Pripísané akcie IBKR: nákupná cena = hodnota v deň pripísania. EIC: loty FIFO (17a).'));
 }
 

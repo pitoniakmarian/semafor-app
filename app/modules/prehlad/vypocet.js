@@ -67,7 +67,7 @@ export function hornyPas({ ucty = [], stav_brokera = [], ocenenia = [], instrume
 }
 
 // ---------- 43c: cash voči pásmu P3 ----------
-// Prednostne z engine (derived/politika.json, pole p3: rovnaký výpočet ako Pozície a snapshot, pásmo z policy_v1_1.json).
+// Prednostne z engine (derived/politika.json, pole p3: rovnaký výpočet ako Pozície a snapshot, pásmo z policy_v1_2.json).
 // Kým súbor nie je, z horného pásu (jadro v appke), označené ako predbežné.
 export function cashP3(suladSubor, pas) {
   const p = suladSubor?.p3;
