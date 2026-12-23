@@ -14,6 +14,16 @@ export function chybaSuboru(d) {
 
 export const TEXT_STAVU = { ok: 'v pravidlách', mimo: 'mimo pravidiel', pri_predaji: 'pri predaji', chyba_dat: 'chýbajú dáta' };
 
+export const TYP_PREDAJA = { predaj: 'predaj', predaj_poplatok: 'na poplatok' };
+
+// Počítadlo P4(b) (pole p4b, úloha 79): stav a šírka merača. null = staršie dáta bez počítadla.
+export function pocitadlo(b) {
+  if (!b) return null;
+  if (b.zisk_pod_rok_eur === null) return { stav: 'chyba', podiel: null, sirka: 0 };
+  const podiel = b.limit_eur > 0 ? b.zisk_pod_rok_eur / b.limit_eur : b.zisk_pod_rok_eur > 0 ? 1 : 0;
+  return { stav: b.nad_limitom ? 'nad' : 'ok', podiel, sirka: Math.min(100, Math.round(podiel * 100)) };
+}
+
 // Porušenia zoskupené podľa pravidla v poradí pravidiel.
 export function poruseniaPodlaPravidla(d) {
   return d.pravidla.map((p) => ({ ...p, porusenia: d.porusenia.filter((x) => x.pravidlo === p.id) }));

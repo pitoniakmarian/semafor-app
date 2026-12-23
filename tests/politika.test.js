@@ -2,7 +2,7 @@
 // Vymyslené dáta. Výpočet súladu testuje semafor-data (tests/politika.test.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chybaSuboru, poruseniaPodlaPravidla, parametre, TEXT_STAVU } from '../app/modules/politika/vypocet.js';
+import { chybaSuboru, poruseniaPodlaPravidla, parametre, pocitadlo, TEXT_STAVU } from '../app/modules/politika/vypocet.js';
 import { obsah } from '../app/modules/politika/obrazovka.js';
 import { pct } from '../app/core/format.js';
 
@@ -92,4 +92,44 @@ test('v1.1: jeden zoznam P1 s časťami (kde), bez P1b; P3 cash = úloha Likvidi
   assert.match(b[0].nazov, /celý fond/);
   assert.deepEqual(b[0].riadky, [['Jadro (EIC)', 'široký index'], ['Likvidita (EIC, IBKR)', 'trieda cash']]);
   assert.equal(Object.fromEntries(b[1].riadky)['do cash sa ráta'], 'pozície s úlohou Likvidita');
+});
+
+// Počítadlo P4(b), úloha 79
+const P4B = {
+  rok: 2026, datum_casti: { EIC: '2026-12-12', IBKR: '2026-12-15' }, limit_eur: 500,
+  zisk_pod_rok_eur: 120.5, strata_pod_rok_eur: -30, vysledok_nad_rok_eur: 80, zostava_eur: 379.5, nad_limitom: false,
+  casti: {
+    EIC: { zisk_pod_rok_eur: 0.5, strata_pod_rok_eur: 0, vysledok_nad_rok_eur: 80 },
+    IBKR: { zisk_pod_rok_eur: 120, strata_pod_rok_eur: -30, vysledok_nad_rok_eur: 0 },
+  },
+  predaje: [
+    { datum: '2026-11-24', cast: 'EIC', ucet: 'eic-1', ticker: 'SVET', typ: 'predaj_poplatok', kusy: 0.1, datum_nakupu: '2022-06-24', nad_rok: true, prijem_eur: 100, zisk_eur: 80 },
+    { datum: '2026-11-20', cast: 'IBKR', ucet: 'ibkr', ticker: 'AKC', typ: 'predaj', kusy: 1, datum_nakupu: '2026-06-24', nad_rok: false, prijem_eur: 400, zisk_eur: 120 },
+  ],
+  chyby: [],
+};
+const panelP4b = (p4b) => najdi({ deti: obsah(el, { ...SULAD, p4b }, POLICY) }, (n) => n.attrs?.id === 'pocitadlo-p4b');
+
+test('79: počítadlo ukazuje zisk roka, limit, zostatok, časti a predaje', () => {
+  const t = text(panelP4b(P4B));
+  assert.match(t, /120,50 €limit 500 €/);
+  assert.match(t, /Do limitu zostáva 379,50 €/);
+  assert.match(t, /EICk 12\. 12\. 2026/);
+  assert.match(t, /Predaje v roku 2026 \(2\)/);
+  assert.match(t, /SVETna poplatok24\. 6\. 2022nad rok80,00 €/);
+  assert.deepEqual(pocitadlo(P4B), { stav: 'ok', podiel: 0.241, sirka: 24 });
+});
+
+test('79: prekročený limit, merač najviac 100 %', () => {
+  const nad = { ...P4B, zisk_pod_rok_eur: 650, zostava_eur: 0, nad_limitom: true };
+  assert.match(text(panelP4b(nad)), /Limit prekročený o 150,00 €/);
+  assert.equal(pocitadlo(nad).stav, 'nad'); assert.equal(pocitadlo(nad).sirka, 100);
+});
+
+test('79: neúplné dáta ukážu chybu, nie nulu; staršie dáta bez p4b panel nemajú', () => {
+  const nic = { zisk_pod_rok_eur: null, strata_pod_rok_eur: null, vysledok_nad_rok_eur: null };
+  const t = text(panelP4b({ ...P4B, ...nic, zostava_eur: null, nad_limitom: null, casti: { IBKR: nic }, predaje: [], chyby: ['AKC 2026-11-20: chýba kurz USD/EUR'] }));
+  assert.match(t, /Súčet sa nedá určiť: AKC 2026-11-20: chýba kurz USD\/EUR/);
+  assert.doesNotMatch(t, /0,00 €/);
+  assert.equal(panelP4b(undefined), null);
 });

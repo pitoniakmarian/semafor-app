@@ -8,6 +8,7 @@
   "obrazovky": [
     "panel súladu: čo je dnes mimo pravidiel (P1, P1b, P2, P3) a čo predpisuje politika (44b)",
     "stav pravidiel P1–P4 s tým, čo sa strojovo neoverí",
+    "realizovaný zisk roka z lotov pod rok voči limitu P4(b) 500 € so zoznamom predajov (79)",
     "parametre P1–P4 zo strojového zápisu politiky (44a)",
     "história verzií s dátumom schválenia a úpravami zápisu (44c)"
   ],
@@ -28,6 +29,7 @@
     "kontrola verzie súboru",
     "zoskupenie porušení podľa pravidla",
     "parametre P1–P4 z policy",
+    "počítadlo P4(b): suma, zostatok, prekročenie, neúplné dáta (79)",
     "umelé porušenie sa zobrazí v paneli (44b); výpočet súladu testuje semafor-data (tests/politika.test.js)"
   ]
 }
