@@ -14,7 +14,7 @@
   ],
   "cita_z_jadra": [
     "derived/politika.json (semafor-data engine/modules/politika: súlad nad výpočtom Pozícií, história z config/policy/)",
-    "config/policy/policy_v1_1.json"
+    "config/policy/policy_v1_2.json"
   ],
   "zapisuje": [],
   "planovane_ulohy": [],

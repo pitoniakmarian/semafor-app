@@ -20,7 +20,7 @@ import { nacitajBehy } from './behy.js';
 import { el } from './dom.js';
 import * as auth from './auth.js';
 
-const SUBOR_POLITIKY = 'config/policy/policy_v1_1.json';
+const SUBOR_POLITIKY = 'config/policy/policy_v1_2.json';
 
 const app = document.getElementById('app');
 const stav = { env: null, gh: null, jadro: null, behy: null, policy: null, moduly: [], expiracia: null, aktivny: null };

@@ -1,6 +1,6 @@
 // Obrazovka Politika (úlohy 44a–44c): panel „čo je dnes mimo pravidiel“, parametre P1–P4 a história verzií.
 // Súlad a história sú z derived/politika.json (semafor-data, ten istý výpočet ako snapshot pre Claude);
-// parametre z config/policy/policy_v1_1.json. Modul hlási porušenie, nerozhoduje a nenavrhuje predaj.
+// parametre z config/policy/policy_v1_2.json. Modul hlási porušenie, nerozhoduje a nenavrhuje predaj.
 import { SUBOR_POLITIKY, chybaSuboru, poruseniaPodlaPravidla, parametre, pocitadlo, TEXT_STAVU, TYP_PREDAJA } from './vypocet.js';
 import { pct, eur, cislo, datum } from '../../core/format.js';
 
@@ -100,7 +100,7 @@ function parametreAHistoria(el, d, policy) {
         el('summary', {}, el('strong', {}, `${b.pravidlo} `), b.nazov),
         el('table', { class: 'parametre' }, el('tbody', {}, b.riadky.map(([k, v]) => el('tr', {}, el('td', { class: 'jemne' }, k), el('td', {}, v))))))))
       : el('p', { class: 'jemne' }, 'Parametre politiky sa nepodarilo načítať.'),
-    el('p', { class: 'jemne' }, 'Strojový zápis politiky (config/policy/). Plné znenie je v projekte (claude/Investicna_politika_v1.1.md); politiku mení len Marián.'),
+    el('p', { class: 'jemne' }, 'Strojový zápis politiky (config/policy/). Plné znenie je v projekte (claude/Investicna_politika_v1.2.md); politiku mení len Marián.'),
 
     el('h2', {}, 'História verzií'),
     d?.historia?.length
