@@ -16,7 +16,7 @@
     "derived/jadro/",
     "config/instruments.json",
     "config/accounts.json",
-    "config/policy/policy_v1_1.json"
+    "config/policy/policy_v1_2.json"
   ],
   "zapisuje": [
     "imports/raw/eic/",

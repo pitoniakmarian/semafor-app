@@ -1,6 +1,6 @@
 // Denník a demo: zápisy, verzie a údaje formulára. Čisté funkcie bez DOM (testy: tests/dennik.test.js).
 // Formát zápisu je v semafor-data journal/README.md a kontroluje ho aj engine/modules/dennik/zapis.js.
-// Úlohy, ich testy, najdlhší horizont a limity P2 sa berú z config/policy/policy_v1_1.json, nie z kódu (úloha 41f).
+// Úlohy, ich testy, najdlhší horizont a limity P2 sa berú z config/policy/policy_v1_2.json, nie z kódu (úloha 41f).
 
 export const SMERY = { kup: 'Kúpiť', predaj: 'Predať' };
 export const TYPY = { demo: 'Demo', realny: 'Reálny' };

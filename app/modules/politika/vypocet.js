@@ -1,6 +1,6 @@
 // Politika a súlad: pomocné čisté funkcie obrazovky (úlohy 44a–44c). Súlad a históriu verzií počíta
 // semafor-data (engine/modules/politika → derived/politika.json); appka ich len zobrazuje.
-// Parametre P1–P4 číta z config/policy/policy_v1_1.json. Testy v tests/politika.test.js.
+// Parametre P1–P4 číta z config/policy/policy_v1_2.json. Testy v tests/politika.test.js.
 
 export const SUBOR_POLITIKY = 'derived/politika.json';
 export const PODPOROVANA_VERZIA = 1;
