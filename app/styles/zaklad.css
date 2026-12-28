@@ -145,8 +145,11 @@ details.karta summary { cursor: pointer; }
 .test-kandidata p { margin: .4rem 0; }
 
 /* Kontrolný rytmus (50b, 50c) */
-#suhrn h3 { font-size: 1rem; margin: 1rem 0 .3rem; }
+#suhrn h3, #upozornenia h3 { font-size: 1rem; margin: 1rem 0 .3rem; }
 .checklist { list-style: none; padding: 0; display: grid; gap: .5rem; }
+#upozornenia summary, #suhrn summary { cursor: pointer; }
+#upozornenia details > div { margin-top: .3rem; }
+#revizia .checklist > li { background: #262626; }
 .checklist > li { padding: .6rem .7rem; border-radius: .5rem; background: #1c1c1c; }
 .checklist .zaskrtnutie { align-items: flex-start; }
 .checklist input { flex: none; width: 1.2rem; height: 1.2rem; padding: 0; accent-color: var(--akcent); }

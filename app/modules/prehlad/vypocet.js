@@ -183,11 +183,3 @@ export function fronta({ posledny = null, zdroje = {} } = {}, dnes, limity = LIM
   }
   return polozky;
 }
-
-// Upozornenia modulu Rytmus (derived/rytmus.json, úlohy 50a, 50d) za vlastnými, zoradené podľa závažnosti.
-// Zastaraný import počíta appka sama podľa dňa v zariadení (funguje aj keď import nebeží), preto sa z rytmu neberie.
-const PORADIE_ZAVAZNOSTI = { chyba: 0, varovanie: 1, info: 2 };
-export function spojFrontu(vlastna, rytmus) {
-  const ine = (rytmus?.verzia === 1 ? rytmus.upozornenia : []).filter((u) => u.druh !== 'zastarany_import');
-  return [...vlastna, ...ine].sort((a, b) => (PORADIE_ZAVAZNOSTI[a.zavaznost] ?? 1) - (PORADIE_ZAVAZNOSTI[b.zavaznost] ?? 1));
-}

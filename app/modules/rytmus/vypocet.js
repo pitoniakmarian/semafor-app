@@ -7,6 +7,22 @@ export const cestaRevizie = (stvrtrok) => `rytmus/revizie/${stvrtrok}.json`;
 export const chybaSuboru = (d) => (d?.verzia === 1 && Array.isArray(d.upozornenia) && d.revizia ? null
   : `${SUBOR_RYTMU}: neznáma verzia súboru (${d?.verzia ?? 'chýba'}).`);
 
+// Upozornenia obrazovky v skupinách, prázdne skupiny vynechané. Každá informácia má jedno miesto: zastaraný import ukazuje
+// Prehľad (počíta ho zo dňa v zariadení, funguje aj keď import nebeží), otvorenú revíziu ukazuje jej vlastná časť nižšie.
+const SKUPINY = [
+  ['Denník', ['falzifikator', 'horizont', 'mix_eic']],
+  ['Politika', ['limit']],
+  ['Semafor', ['semafor']],
+  ['Lehoty', ['vyrocie_lotu']],
+];
+const INDE = ['zastarany_import', 'revizia'];
+export function skupinyUpozorneni(upozornenia) {
+  const zname = SKUPINY.flatMap(([, druhy]) => druhy);
+  return [...SKUPINY.map(([nazov, druhy]) => ({ nazov, polozky: upozornenia.filter((u) => druhy.includes(u.druh)) })),
+    { nazov: 'Ostatné', polozky: upozornenia.filter((u) => !zname.includes(u.druh) && !INDE.includes(u.druh)) }]
+    .filter((s) => s.polozky.length);
+}
+
 // Uložený stav revízie; bez súboru prázdny.
 export const stavRevizie = (ulozene) => ({ prejdene: new Set(ulozene?.prejdene ?? []), poznamka: ulozene?.poznamka ?? '', dokoncene: ulozene?.dokoncene ?? null });
 
