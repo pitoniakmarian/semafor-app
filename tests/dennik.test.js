@@ -190,3 +190,43 @@ test('41g: ± prepne znamienko prahu aj bez mínusu na klávesnici', () => {
   assert.equal(M.prepniZnamienko('−20'), '20');
   assert.equal(M.prepniZnamienko('-20'), '20');
 });
+
+// ---------- skóre intuície (41i) ----------
+const INTUICIA = { pocet: 3, tituly: 2, zasahy: 2, uspesnost: 0.666667, interval: [0.207655, 0.938508], odlisitelne: false,
+  priemer_nadvynos_eur: 0.02, priemer_zasah_eur: 0.08, priemer_minutie_eur: -0.1, falzifikator: { rozhodnute: 3, vyvratene: 1 },
+  vyhodnotene: [{ id: 'a', ticker: 'AKC', smer: 'kup', horizont: '2027-01-10', vyhodnotene_k: '2027-01-11', nadvynos_eur: 0.08, zasah: true, opraveny: true }],
+  cakaju: [{ id: 'b', ticker: 'BBB', smer: 'predaj', horizont: '2027-06-30' }],
+  bez_vyhodnotenia: [{ id: 'c', ticker: 'CCC', smer: 'kup', horizont: '2027-06-30', dovod: 'benchmark sa nenašiel' }], napady_bez_plneho: 3 };
+
+async function obrazovkaIntuicie(vysledky) {
+  const { el, najdi, text } = falosneEl();
+  const gh = { zoznam: async () => [], text: async (c) => { if (c === 'derived/dennik_vysledky.json' && vysledky) return JSON.stringify(vysledky); throw new Error('404'); } };
+  const [koren] = vykresli({ el, data: { gh, policy: POLICY, jadro: { subory: {} } } });
+  await new Promise((r) => setTimeout(r, 10));
+  const tlacidlo = (napis) => najdi(koren, (u) => u.tag === 'button' && text(u) === napis);
+  tlacidlo('Intuícia').attrs.onclick();
+  return { koren, najdi, text, tlacidlo };
+}
+
+test('41i: záver skóre podľa intervalu', () => {
+  assert.match(M.zaverIntuicie({ pocet: 0 }), /žiadny/);
+  assert.match(M.zaverIntuicie(INTUICIA), /nedá odlíšiť od náhody/);
+  assert.equal(M.zaverIntuicie({ pocet: 20, odlisitelne: true, interval: [0.55, 0.9] }), 'Lepšie než náhoda.');
+  assert.equal(M.zaverIntuicie({ pocet: 20, odlisitelne: true, interval: [0.1, 0.4] }), 'Horšie než náhoda.');
+  assert.deepEqual([1, 3, 5].map((n) => M.sklon(n, 'nápad', 'nápady', 'nápadov')), ['1 nápad', '3 nápady', '5 nápadov']);
+});
+
+test('41i: obrazovka ukáže skóre, dôvody bez vyhodnotenia a prelink na zápis', async () => {
+  const o = await obrazovkaIntuicie({ zapisy: [], intuicia: INTUICIA });
+  const t = o.text(o.koren);
+  for (const x of [/Trafené 2 z 3 \(67 %\)/, /21 % až 94 %/, /1 z 3/, /CCC Kúpiť: benchmark sa nenašiel/, /\+8,0 %/, /opravený pred horizontom/, /BBB Predať · 30\. 6\. 2027/, /3 nápady bez plného/]) assert.match(t, x);
+  o.tlacidlo('AKC').attrs.onclick();
+  assert.equal(o.najdi(o.koren, (u) => u.attrs?.id === 'intuicia'), null);
+  assert.match(o.text(o.koren), /Všetky/);
+});
+
+test('41i: bez vyhodnotených zápisov povie, kedy bude prvý; staré dáta bez skóre nespadnú', async () => {
+  const prazdne = { ...INTUICIA, pocet: 0, zasahy: 0, uspesnost: null, interval: null, vyhodnotene: [], bez_vyhodnotenia: [] };
+  assert.match((await obrazovkaIntuicie({ zapisy: [], intuicia: prazdne }).then((o) => o.text(o.koren))), /žiadny demo zápis\. Najbližší horizont je 30\. 6\. 2027/);
+  assert.match((await obrazovkaIntuicie({ zapisy: [] }).then((o) => o.text(o.koren))), /zatiaľ nie je v dátach/);
+});
