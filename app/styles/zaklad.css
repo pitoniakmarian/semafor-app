@@ -123,7 +123,7 @@ details.karta summary { cursor: pointer; }
 .graf-nula { stroke: #555; stroke-width: 1; }
 
 /* Kontrolný rytmus (50b, 50c) */
-h3 { font-size: 1rem; margin: 1rem 0 .3rem; }
+#suhrn h3 { font-size: 1rem; margin: 1rem 0 .3rem; }
 .checklist { list-style: none; padding: 0; display: grid; gap: .5rem; }
 .checklist > li { padding: .6rem .7rem; border-radius: .5rem; background: #1c1c1c; }
 .checklist .zaskrtnutie { align-items: flex-start; }
@@ -132,3 +132,13 @@ h3 { font-size: 1rem; margin: 1rem 0 .3rem; }
 .checklist .jemne, .checklist .stav-polozky, .checklist ul { margin-left: 1.6rem; }
 #suhrn select { margin-bottom: .5rem; }
 #suhrn-hodnota td:not(:first-child), #suhrn-hodnota th:not(:first-child) { text-align: right; white-space: nowrap; }
+
+/* Kam s novými peniazmi (49a–49c) */
+.vklad { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .6rem; }
+.vklad input { width: 100%; min-width: 0; }
+.p3-vklad .dlazdica { background: #262626; }
+.p3-vklad.mimo { border-left: 4px solid #f5a524; }
+#nove-peniaze td { vertical-align: top; }
+#nove-peniaze td:not(:first-child) { text-align: right; white-space: nowrap; }
+#nove-peniaze th:not(:first-child) { text-align: right; }
+#nove-peniaze tr.bez-miesta td { color: var(--jemne); }
