@@ -79,13 +79,14 @@ export function usekyBenchmarku(d, od, doDna) {
 }
 
 // Okno s vysvetlením benchmarku; zavrie ho tlačidlo, Esc alebo ťuknutie mimo.
-function ukazBenchmark(el, d, fmt, { nadpis, text, od, doDna }) {
-  const okno = el('dialog', { class: 'info-okno', 'aria-label': nadpis },
-    el('h3', {}, nadpis),
-    el('div', {}, text),
+function ukazBenchmark(el, d, fmt, od, doDna) {
+  const ibkr = d.suhrn.ibkr;
+  const okno = el('dialog', { class: 'info-okno', 'aria-label': 'Benchmark' },
+    el('h3', {}, 'Benchmark'),
     el('ul', {}, usekyBenchmarku(d, od, doDna).map((u) => el('li', {}, el('strong', {}, u.nazov), u.fond ? ` (${u.fond})` : '',
       el('div', { class: 'jemne' }, `${fmt.datum(u.od)} – ${fmt.datum(u.do)}`)))),
-    el('p', { class: 'jemne' }, 'Celok, EIC aj IBKR majú ten istý benchmark podľa pravidla P0 politiky, každá časť od svojho prvého vkladu. Výnosy sú v EUR.'),
+    el('p', { class: 'jemne' }, 'Celok, EIC aj IBKR majú ten istý benchmark podľa pravidla P0 politiky, každá časť od svojho prvého vkladu'
+      + `${ibkr && ibkr.od > od ? ` (IBKR od ${fmt.datum(ibkr.od)})` : ''}. Výnosy sú v EUR.`),
     el('button', { class: 'druhe', onclick: () => okno.close() }, 'Zavrieť'));
   okno.addEventListener('click', (ev) => {
     const b = okno.getBoundingClientRect();
@@ -143,17 +144,13 @@ export function vykresliVykonnost(el, obal, d, fmt, stavGrafu = { rad: 'celok' }
   svg.addEventListener('pointerdown', ukaz);
   svg.addEventListener('pointerleave', skry);
 
-  // Výkon benchmarku je tlačidlo s vysvetlením; staršie dáta bez zloženia ostanú obyčajným číslom.
-  const vykonBenchmarku = (hodnota, info) => (d.benchmark_zlozenie?.length && hodnota !== '—'
-    ? el('button', { class: 'info-hodnota', 'aria-label': `${hodnota}, čo je benchmark`, onclick: () => ukazBenchmark(el, d, fmt, info) }, hodnota) : hodnota);
+  // Hlavička Benchmark je tlačidlo s vysvetlením; staršie dáta bez zloženia ostanú obyčajným textom.
+  const hlavickaBenchmarku = (od, doDna) => el('th', {}, d.benchmark_zlozenie?.length
+    ? el('button', { class: 'info-hodnota', 'aria-label': 'Čo je benchmark', onclick: () => ukazBenchmark(el, d, fmt, od, doDna) }, nazovBenchmarku) : nazovBenchmarku);
   const tabulkaMetrik = (nadpis, okno) => (okno ? el('table', { class: 'tabulka-lotov metriky' },
-    el('thead', {}, el('tr', {}, el('th', {}, nadpis), el('th', {}, 'Celok'), el('th', {}, nazovBenchmarku))),
+    el('thead', {}, el('tr', {}, el('th', {}, nadpis), el('th', {}, 'Celok'), hlavickaBenchmarku(okno.od, okno.do))),
     el('tbody', {}, riadkyMetrik(okno).map((r) => el('tr', { 'data-metrika': r.nazov }, el('td', {}, r.nazov),
-      ...[r.celok, r.benchmark].map((v, i) => {
-        const hodnota = v === null ? '—' : r.format === 'pct' ? fmt.pct(v) : fmt.cislo(v, 2);
-        return el('td', {}, i === 1 && r.nazov === 'Výnos p. a.' ? vykonBenchmarku(hodnota,
-          { nadpis: 'Benchmark celku', text: `Výnos ${hodnota} ročne, ${nadpis.toLowerCase()}.`, od: okno.od, doDna: okno.do }) : hodnota);
-      }))))) : null);
+      ...[r.celok, r.benchmark].map((v) => el('td', {}, v === null ? '—' : r.format === 'pct' ? fmt.pct(v) : fmt.cislo(v, 2))))))) : null);
   const m = d.metriky ?? {};
 
   obal.replaceChildren(...[
@@ -166,11 +163,10 @@ export function vykresliVykonnost(el, obal, d, fmt, stavGrafu = { rad: 'celok' }
         el('span', {}, el('span', { class: 'znacka v' }), nazovBenchmarku))),
     el('div', { class: 'graf-obal' }, svg, tip),
     el('table', { class: 'tabulka-lotov', id: 'suhrn-vykonnosti' },
-      el('thead', {}, el('tr', {}, el('th', {}, 'Výnos v EUR'), el('th', {}, 'Spolu'), el('th', {}, 'Ročne'), el('th', {}, nazovBenchmarku))),
+      el('thead', {}, el('tr', {}, el('th', {}, 'Výnos v EUR'), el('th', {}, 'Spolu'), el('th', {}, 'Ročne'), hlavickaBenchmarku(d.suhrn.celok.od, d.do))),
       el('tbody', {}, Object.entries(d.suhrn).map(([k, x]) => el('tr', { 'data-cast': k }, el('td', {}, RADY[k]?.nazov ?? k, el('div', { class: 'jemne' }, `od ${fmt.datum(x.od)}`)),
-        el('td', { class: x.twr < 0 ? 'strata' : '' }, znamienko(x.twr, fmt)), el('td', {}, znamienko(x.twr_pa, fmt)), el('td', {}, vykonBenchmarku(znamienko(x.benchmark, fmt),
-          { nadpis: `Benchmark: ${RADY[k]?.nazov ?? k}`, text: `Výnos ${znamienko(x.benchmark, fmt)} od ${fmt.datum(x.od)} do ${fmt.datum(d.do)}.`, od: x.od, doDna: d.do })))))),
-    el('p', { class: 'jemne' }, `Časovo vážený výnos (TWR) po poplatkoch k ${fmt.datum(d.do)}; vklady a výbery ho nemenia. Benchmark beží za to isté obdobie ako časť; z čoho sa skladá, ukáže ťuknutie na jeho výnos.`
+        el('td', { class: x.twr < 0 ? 'strata' : '' }, znamienko(x.twr, fmt)), el('td', {}, znamienko(x.twr_pa, fmt)), el('td', {}, znamienko(x.benchmark, fmt)))))),
+    el('p', { class: 'jemne' }, `Časovo vážený výnos (TWR) po poplatkoch k ${fmt.datum(d.do)}; vklady a výbery ho nemenia. Benchmark beží za to isté obdobie ako časť; z čoho sa skladá, ukáže ťuknutie na hlavičku Benchmark.`
       + (d.do > d.definitivne_do ? ` Po ${fmt.datum(d.definitivne_do)} predbežné, kým nepríde ďalší export EIC.` : '')),
     tabulkaMetrik(`Posledných ${m.horizont_mesiacov} mesiacov`, m.horizont),
     m.horizont ? el('p', { class: 'jemne' }, `Riziko celku z celých mesiacov do ${fmt.datum(m.horizont.do)}. Sharpe, Sortino a M2 sú nad €STR.`)
