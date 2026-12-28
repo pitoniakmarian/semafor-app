@@ -198,6 +198,12 @@ export function falzifikatorText(f, datum = (d) => d) {
   return `${m?.nazov ?? f.metrika} ${f.porovnanie} ${prah} ${f.kedy === 'kedykolvek' ? 'kedykoľvek do' : 'k'} ${datum(f.datum)}`;
 }
 
+// Tlačidlo ± pri prahu: číselná klávesnica mobilu nemusí mať mínus. Prázdne pole dostane samotné mínus, číslo sa dopíše.
+export const prepniZnamienko = (hodnota) => {
+  const h = String(hodnota ?? '').trim();
+  return /^[-−]/.test(h) ? h.slice(1).trim() : `−${h.replace(/^\+/, '')}`;
+};
+
 export const STAV_FALZIFIKATORA = {
   bez_vstupu: 'čaká na vstupnú cenu',
   bez_dat: 'chýbajú dáta k dátumu',
