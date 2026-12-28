@@ -9,15 +9,21 @@
     "panel súladu: čo je dnes mimo pravidiel (P1, P1b, P2, P3) a čo predpisuje politika (44b)",
     "stav pravidiel P1–P4 s tým, čo sa strojovo neoverí",
     "realizovaný zisk roka z lotov pod rok voči limitu P4(b) 500 € so zoznamom predajov (79)",
+    "testy úloh P1 zo spätného testu, test kandidáta podľa ISIN, tlmenie IBKR voči EIC (48c, 78)",
     "parametre P1–P4 zo strojového zápisu politiky (44a)",
     "história verzií s dátumom schválenia a úpravami zápisu (44c)"
   ],
   "cita_z_jadra": [
     "derived/politika.json (semafor-data engine/modules/politika: súlad nad výpočtom Pozícií, história z config/policy/)",
+    "derived/test_p1.json (semafor-data engine/modules/test-p1)",
     "config/policy/policy_v1_2.json"
   ],
-  "zapisuje": [],
-  "planovane_ulohy": [],
+  "zapisuje": [
+    "kandidati/<ISIN>.json (zadanie testu kandidáta; formát v semafor-data engine/importers/kandidati.js)"
+  ],
+  "planovane_ulohy": [
+    "test kandidáta po zadaní (kandidat.yml) a prepočet testov pri rannom importe"
+  ],
   "upozornenia": [
     "porušenie P1 až P3 (hlási, nerozhoduje, nenavrhuje predaj)"
   ],
@@ -29,6 +35,7 @@
     "kontrola verzie súboru",
     "zoskupenie porušení podľa pravidla",
     "parametre P1–P4 z policy",
+    "test kandidáta: kontrola zadania, výsledok, výhrady, chyba symbolu (48c, 78)",
     "počítadlo P4(b): suma, zostatok, prekročenie, neúplné dáta (79)",
     "umelé porušenie sa zobrazí v paneli (44b); výpočet súladu testuje semafor-data (tests/politika.test.js)"
   ]
