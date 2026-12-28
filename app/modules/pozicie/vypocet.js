@@ -78,6 +78,17 @@ export function suhrnP2(d, pct) {
   return r;
 }
 
+// Prelink z iného modulu: ciel.tituly = [{ isin, cast?, dovod? }] → Map kľúč pozície → dôvod. Titul P3 bez ISIN = pozície cash fondu.
+export const klucPozicie = (p) => `${p.cast}|${p.isin ?? 'cash'}`;
+export function zvyraznene(pozicie, ciel) {
+  const m = new Map();
+  for (const p of pozicie) {
+    const t = (ciel?.tituly ?? []).find((x) => (x.isin ? x.isin === p.isin && (!x.cast || x.cast === p.cast) : x.cash && p.nad_pasmom_p3));
+    if (t) m.set(klucPozicie(p), t.dovod ?? null);
+  }
+  return m;
+}
+
 // Text o 1 roku držby: „celá nad 1 rok“, alebo „X % kusov pod 1 rok · celá od D (o N dní)“.
 export function textRoka(p, { pct, datum }) {
   if (!p.isin) return '';

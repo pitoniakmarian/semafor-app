@@ -51,16 +51,21 @@ test('hľadanie podľa ISIN nájde pozíciu aj kandidáta; hotové je len presn�
   assert.equal(hotove(D, { ...k, nahrada: undefined }), false);
 });
 
-test('obrazovka: pozícia mimo limitu, kandidát s výhradou, chyba symbolu, tlmenie', () => {
+test('obrazovka: testy pozícií s prelinkom, kandidát len po zadaní, tlmenie bez riadkov bez Likvidity', () => {
   const t = vsetko(stav());
   assert.match(t, /KOT Kotvadownside capture 57 %, limit 50 %nespĺňa/);
-  assert.doesNotMatch(t, /JAD/);
-  assert.match(t, /Fond A Kotva: spĺňa/);
-  assert.match(t, /57 z 63 mesiacov je náhrada BBB, bez nákladu menového zaistenia/);
-  assert.match(t, /ZLE\.DE: ceny sa nestiahli/);
-  assert.match(t, /posledných 36 mes\., 10 poklesov/);
+  assert.doesNotMatch(t, /JAD|Fond A|ZLE|Likvidity/);
+  assert.match(t, /posledných 36 mes\.10 poklesov/);
+  const a = vsetko(stav({ vysledok: isin(3) }));
+  assert.match(a, /Fond A Kotva: spĺňa/);
+  assert.match(a, /57 z 63 mesiacov je náhrada BBB, bez nákladu menového zaistenia/);
+  assert.match(vsetko(stav({ vysledok: isin(4) })), /ZLE\.DE: ceny sa nestiahli/);
   assert.match(vsetko(stav({ vysledok: isin(2) })), /JAD/);
   assert.match(vsetko(stav({ chyba: 'nie je', d: null })), /nie je/);
+  let skok = null;
+  const tlacidlo = (n) => (typeof n === 'string' ? null : n.tag === 'button' && text(n) === 'KOT' ? n : (n.deti ?? []).map(tlacidlo).find(Boolean) ?? null);
+  tlacidlo({ deti: obsahTestu(el, stav(), () => {}, (...x) => { skok = x; }) }).attrs.onclick();
+  assert.equal(skok[0], 'pozicie'); assert.equal(skok[1].tituly[0].isin, isin(1));
 });
 
 test('výhrady pri krátkej histórii', () => {
