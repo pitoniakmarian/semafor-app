@@ -116,6 +116,11 @@ details.karta summary { cursor: pointer; }
 .graf-bod { stroke: #1c1c1c; stroke-width: 2; } .graf-bod.h { fill: var(--rad-h); } .graf-bod.v { fill: var(--rad-v); }
 .graf-zachyt { fill: transparent; }
 .graf-tip { position: absolute; top: .2rem; background: #262626; border-radius: .4rem; padding: .35rem .5rem; font-size: .82rem; pointer-events: none; white-space: nowrap; }
+.info-hodnota { background: none; color: inherit; padding: .35rem 0; margin: -.35rem 0; text-decoration: underline dotted; text-underline-offset: .25rem; cursor: pointer; }
+.info-okno { max-width: 24rem; width: calc(100% - 2rem); border: 1px solid #333; border-radius: .8rem; padding: 1rem; background: #1c1c1c; color: var(--text); }
+.info-okno::backdrop { background: rgb(0 0 0 / .6); }
+.info-okno h3 { margin: 0 0 .4rem; font-size: 1.05rem; }
+.info-okno ul { margin: .6rem 0; padding-left: 1.1rem; }
 .obal-dlazdice { display: contents; }
 .graf-stlpec { fill: var(--rad-s); }
 .graf-nula { stroke: #555; stroke-width: 1; }
