@@ -4,7 +4,7 @@
   "menu": { "mobil": "Prekrytie", "pc": "Prekrytie" },
   "obrazovky": [
     "prekrytia fondu: zhluky podľa korelácie a priame akcie držané aj cez ETF, pri každom či je pomenované v denníku (51b, 51c)",
-    "korelačná matica mesačných výnosov pozícií s prelinkom na Pozície (51a)",
+    "korelačná matica mesačných výnosov pozícií s prelinkom na Pozície, od začiatku alebo z posuvného 24-mesačného okna (51a)",
     "zbalené: najväčšie firmy vrátane ETF, spoločné zloženie ETF, postup výpočtu"
   ],
   "cita_z_jadra": ["derived/prekrytie.json (semafor-data engine/modules/prekrytie)"],
@@ -14,6 +14,7 @@
   "do_snapshotu": ["prekrytia a najväčšie firmy vrátane ETF (časť Prekrytie, rovnaký výpočet)"],
   "testy": [
     "kontrola súboru, výrez matice bez Likvidity, farba a hranica",
+    "prepínač celé obdobie / 24-mesačné okno, posun okna, súbor bez okien",
     "pomenované a nepomenované prekrytie, prelink na Pozície",
     "chýbajúci rozpis ETF sa prizná; výpočet testuje semafor-data (tests/prekrytie.test.js)"
   ]

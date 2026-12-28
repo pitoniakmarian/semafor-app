@@ -1,6 +1,6 @@
 // Obrazovka Prekrytie (úlohy 51a–51c): čo sa vo fonde prekrýva a či je to pomenované, pod tým korelačná matica.
 // Hlási, nerozhoduje a nenavrhuje predaj.
-import { SUBOR_PREKRYTIA, chybaPrekrytia, vyrez, farba, nadPrahom, najvacsieFirmy } from './vypocet.js';
+import { SUBOR_PREKRYTIA, chybaPrekrytia, vyrez, farba, nadPrahom, najvacsieFirmy, okna, rozsah, mesiac } from './vypocet.js';
 import { pct, cislo, datum } from '../../core/format.js';
 
 const NADPIS = 'Prekrytie';
@@ -14,7 +14,7 @@ export function vykresli({ el, data }) {
     .then((d) => {
       const ch = chybaPrekrytia(d);
       if (ch) throw new Error(ch);
-      const s = { likvidita: false, vybrana: null };
+      const s = { likvidita: false, vybrana: null, koniec: null };
       const kresli = () => obal.replaceChildren(...obsah(el, d, s, kresli, data.prejdi));
       kresli();
       if (data.ciel?.posun) window.scrollTo(0, data.ciel.posun);
@@ -60,15 +60,45 @@ function karta(el, d, p, naPoziciu) {
       : el('p', { class: 'varovanie' }, 'Nepomenované v denníku.'));
 }
 
+// Prepínač celé obdobie / kĺzavé okno. Posuvník ostáva na mieste, prekresľuje sa len telo pod ním (inak by sa ťahanie prerušilo).
 function matica(el, d, s, kresli, naPoziciu) {
-  const riadky = vyrez(d, s.likvidita);
-  const v = s.vybrana;
-  const bunka = v ? riadky.find((r) => r.titul.isin === v[0])?.bunky.find((b) => b.titul.isin === v[1]) : null;
-  const veta = bunka
-    ? `${riadky.find((r) => r.titul.isin === v[0]).titul.ticker} a ${bunka.titul.ticker}: ${bunka.r === null ? 'málo spoločných mesiacov' : cislo(bunka.r)} (${bunka.n} mesiacov)`
-    : 'Ťukni na číslo: ukáže dvojicu a počet mesiacov.';
+  const o = okna(d);
+  if (!o.length) s.koniec = null;
+  const vOkne = s.koniec !== null && s.koniec !== undefined;
+  const telo = el('div', { id: 'matica-telo' }, teloMatice(el, d, s, () => prekresli(), naPoziciu));
+  const popis = el('span', { id: 'okno-popis', 'aria-live': 'polite' }, vOkne ? popisOkna(o[s.koniec]) : '');
+  const prekresli = () => {
+    telo.replaceChildren(...teloMatice(el, d, s, prekresli, naPoziciu));
+    if (vOkne) popis.replaceChildren(popisOkna(o[s.koniec]));
+  };
+  const volba = (koniec, text) => {
+    const zvolene = vOkne === (koniec !== null);
+    return el('button', { type: 'button', class: zvolene ? 'zvoleny' : 'druhe', 'aria-pressed': String(zvolene), onclick: () => { if (!zvolene) { s.koniec = koniec; kresli(); } } }, text);
+  };
   return [
     el('h2', {}, 'Korelácia mesačných výnosov'),
+    o.length ? el('div', { class: 'prepinac', id: 'obdobie', role: 'group', 'aria-label': 'Obdobie korelácie' },
+      volba(null, `Od začiatku (${mesiac(d.okno.od)})`), volba(o.length - 1, `Okno ${d.korelacie_okna.mesiacov} mesiacov`)) : null,
+    vOkne ? el('label', { class: 'okno-posun' }, popis,
+      el('input', { type: 'range', min: 0, max: o.length - 1, step: 1, value: s.koniec, 'aria-label': 'Koniec okna',
+        oninput: (ev) => { s.koniec = Number(ev.target.value); ev.target.setAttribute('aria-valuetext', popisOkna(o[s.koniec])); prekresli(); } })) : null,
+    telo,
+  ];
+}
+
+const popisOkna = (o) => `${mesiac(o.od)} až ${mesiac(o.do)}`;
+
+function teloMatice(el, d, s, prekresli, naPoziciu) {
+  const koniec = s.koniec ?? null;
+  const riadky = vyrez(d, s.likvidita, koniec);
+  const v = s.vybrana;
+  const bunka = v ? riadky.find((r) => r.titul.isin === v[0])?.bunky.find((b) => b.titul.isin === v[1]) : null;
+  const cez = bunka && koniec !== null ? rozsah(d, v[0], v[1]) : null;
+  const veta = bunka
+    ? `${riadky.find((r) => r.titul.isin === v[0]).titul.ticker} a ${bunka.titul.ticker}: ${bunka.r === null ? 'málo spoločných mesiacov' : cislo(bunka.r)} (${bunka.n} mesiacov)`
+      + (cez ? `. Vo všetkých oknách od ${cislo(cez.min.r)} (koniec ${mesiac(cez.min.do)}) do ${cislo(cez.max.r)} (koniec ${mesiac(cez.max.do)})` : '')
+    : 'Ťukni na číslo: ukáže dvojicu a počet mesiacov.';
+  return [
     el('div', { class: 'matica-obal' }, el('table', { id: 'matica' },
       el('thead', {}, el('tr', {}, el('th', {}), riadky.map((r) => el('th', { scope: 'col' }, el('span', {}, r.titul.ticker))))),
       el('tbody', {}, riadky.map((r) => el('tr', {},
@@ -76,10 +106,10 @@ function matica(el, d, s, kresli, naPoziciu) {
         r.bunky.map((b) => (b.titul.isin === r.titul.isin ? el('td', { class: 'sam' }, '')
           : el('td', { class: [nadPrahom(d, b) ? 'nad' : '', v && v[0] === r.titul.isin && v[1] === b.titul.isin ? 'vybrana' : ''].join(' ').trim(), style: `background: ${farba(b.r)}` },
             el('button', { type: 'button', 'aria-label': `${r.titul.ticker} a ${b.titul.ticker}: ${cislo(b.r)}`, title: `${r.titul.ticker} a ${b.titul.ticker}, ${b.n} mesiacov`,
-              onclick: () => { s.vybrana = [r.titul.isin, b.titul.isin]; kresli(); } }, cislo(b.r)))))))))),
+              onclick: () => { s.vybrana = [r.titul.isin, b.titul.isin]; prekresli(); } }, cislo(b.r)))))))))),
     el('p', { class: 'jemne', id: 'dvojica', 'aria-live': 'polite' }, veta),
-    el('p', { class: 'jemne' }, `Tučné = aspoň ${cislo(d.prah)}. Modrá: hýbu sa spolu, oranžová: proti sebe.`),
-    el('label', { class: 'zaskrtnutie' }, el('input', { type: 'checkbox', checked: s.likvidita, onchange: (ev) => { s.likvidita = ev.target.checked; kresli(); } }), 'aj Likvidita'),
+    el('p', { class: 'jemne' }, `Tučné = aspoň ${cislo(d.prah)}. Modrá: hýbu sa spolu, oranžová: proti sebe.${koniec === null ? '' : ' Zhluky hore sú z celého obdobia, okno ich nemení.'}`),
+    el('label', { class: 'zaskrtnutie' }, el('input', { type: 'checkbox', checked: s.likvidita, onchange: (ev) => { s.likvidita = ev.target.checked; prekresli(); } }), 'aj Likvidita'),
   ];
 }
 
