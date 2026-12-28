@@ -123,3 +123,13 @@ details.karta summary { cursor: pointer; }
 /* Výkonnosť (43f, 48b): tabuľky pod grafom */
 .graf-karta .tabulka-lotov { margin-top: .5rem; }
 .metriky th:nth-child(n+2), .metriky td:nth-child(n+2) { width: 5.5rem; }
+
+/* Kam s novými peniazmi (49a–49c) */
+.vklad { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .6rem; }
+.vklad input { width: 100%; min-width: 0; }
+.p3-vklad .dlazdica { background: #262626; }
+.p3-vklad.mimo { border-left: 4px solid #f5a524; }
+#nove-peniaze td { vertical-align: top; }
+#nove-peniaze td:not(:first-child) { text-align: right; white-space: nowrap; }
+#nove-peniaze th:not(:first-child) { text-align: right; }
+#nove-peniaze tr.bez-miesta td { color: var(--jemne); }
