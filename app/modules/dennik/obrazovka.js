@@ -160,6 +160,7 @@ export function vykresli({ el, data }) {
     const symbolPole = pole('Symbol Yahoo (len ak sa líši od tickera)', vstup(f, 'symbol_yahoo', { autocapitalize: 'characters', autocomplete: 'off', placeholder: 'napr. SXR8.DE pre európsku burzu' }));
     const [bTicker, bIsin] = dvojica('benchmark', 'benchmark_isin', 'plny-benchmark');
     const zoznamTitulov = el('datalist', { id: 'katalog-titulov' }, kat().map((k) => el('option', { value: k.ticker }, `${k.nazov ? k.nazov + ' · ' : ''}${k.isin ?? ''}`)));
+    const tPrah = vstup(f, 'f_prah', { inputmode: 'decimal', placeholder: percento ? '−20' : 'cena', 'aria-label': 'Prah', required: true });
     obnovPoznamky();
     const maxH = maxHorizont();
 
@@ -189,10 +190,14 @@ export function vykresli({ el, data }) {
       pole('Horizont', vstup(f, 'horizont', { type: 'date', required: true, max: maxH ?? undefined }), pozn.horizont),
       el('fieldset', { class: 'falzifikator' },
         el('legend', {}, 'Falzifikátor: čo by tézu vyvrátilo (vyhodnotí sa k horizontu)'),
+        vyber(Object.fromEntries(Object.entries(M.METRIKY).map(([k, v]) => [k, v.nazov])), f.f_metrika, (v) => { f.f_metrika = v; prekresli(); }, { 'aria-label': 'Metrika' }),
         el('div', { class: 'riadok' },
-          vyber(Object.fromEntries(Object.entries(M.METRIKY).map(([k, v]) => [k, v.nazov])), f.f_metrika, (v) => { f.f_metrika = v; prekresli(); }, { 'aria-label': 'Metrika' }),
           vyber(Object.fromEntries(M.POROVNANIA.map((p) => [p, p])), f.f_porovnanie, (v) => { f.f_porovnanie = v; }, { 'aria-label': 'Porovnanie', class: 'uzke' }),
-          vstup(f, 'f_prah', { inputmode: 'decimal', placeholder: percento ? '−20' : 'cena', 'aria-label': 'Prah', class: 'uzke', required: true }),
+          percento ? el('button', { type: 'button', class: 'druhe znamienko', 'aria-label': 'Zmeniť znamienko prahu', onclick: () => {
+            f.f_prah = tPrah.value = M.prepniZnamienko(tPrah.value);
+            tPrah.focus(); tPrah.setSelectionRange(tPrah.value.length, tPrah.value.length);
+          } }, '±') : null,
+          tPrah,
           el('span', {}, percento ? '%' : '')),
         vyber(M.KEDY, f.f_kedy, (v) => { f.f_kedy = v; }, { 'aria-label': 'Kedy' }),
         el('label', { class: 'zaskrtnutie' }, el('input', { type: 'checkbox', checked: !!f.iny_datum, id: 'iny-datum',

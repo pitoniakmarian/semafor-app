@@ -182,3 +182,11 @@ test('41j: text variantu výnosu', () => {
   assert.equal(M.variantText({ variant: 'cenovy', variant_dovod: 'bez údajov o dividendách: titul' }), 'cenový (bez dividend): bez údajov o dividendách: titul');
   assert.equal(M.variantText(undefined), 'cenový (bez dividend)');
 });
+
+test('41g: ± prepne znamienko prahu aj bez mínusu na klávesnici', () => {
+  assert.equal(M.prepniZnamienko(''), '−');
+  assert.equal(M.prepniZnamienko('12,5'), '−12,5');
+  assert.equal(M.prepniZnamienko('+8'), '−8');
+  assert.equal(M.prepniZnamienko('−20'), '20');
+  assert.equal(M.prepniZnamienko('-20'), '20');
+});
