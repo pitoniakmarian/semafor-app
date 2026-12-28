@@ -155,7 +155,6 @@ export function vykresliVykonnost(el, obal, d, fmt, stavGrafu = { rad: 'celok' }
           { nadpis: 'Benchmark celku', text: `Výnos ${hodnota} ročne, ${nadpis.toLowerCase()}.`, od: okno.od, doDna: okno.do }) : hodnota);
       }))))) : null);
   const m = d.metriky ?? {};
-  const poslednyOkna = (m.od_zaciatku ?? m.horizont)?.do;
 
   obal.replaceChildren(...[
     el('div', { class: 'graf-hlavicka' },
@@ -174,8 +173,7 @@ export function vykresliVykonnost(el, obal, d, fmt, stavGrafu = { rad: 'celok' }
     el('p', { class: 'jemne' }, `Časovo vážený výnos (TWR) po poplatkoch k ${fmt.datum(d.do)}; vklady a výbery ho nemenia. Benchmark beží za to isté obdobie ako časť; z čoho sa skladá, ukáže ťuknutie na jeho výnos.`
       + (d.do > d.definitivne_do ? ` Po ${fmt.datum(d.definitivne_do)} predbežné, kým nepríde ďalší export EIC.` : '')),
     tabulkaMetrik(`Posledných ${m.horizont_mesiacov} mesiacov`, m.horizont),
-    tabulkaMetrik('Od začiatku', m.od_zaciatku),
-    poslednyOkna ? el('p', { class: 'jemne' }, `Riziko celku z celých mesiacov do ${fmt.datum(poslednyOkna)}. Sharpe, Sortino a M2 sú nad €STR.`)
-      : el('p', { class: 'jemne' }, 'Riziko celku: treba aspoň 12 celých mesiacov.'),
+    m.horizont ? el('p', { class: 'jemne' }, `Riziko celku z celých mesiacov do ${fmt.datum(m.horizont.do)}. Sharpe, Sortino a M2 sú nad €STR.`)
+      : el('p', { class: 'jemne' }, `Riziko celku: treba aspoň ${m.horizont_mesiacov ?? 36} celých mesiacov.`),
   ].filter(Boolean));
 }
