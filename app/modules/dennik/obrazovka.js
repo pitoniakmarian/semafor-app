@@ -311,7 +311,7 @@ export function vykresli({ el, data }) {
         el('h2', {}, i.pocet ? `Trafené ${i.zasahy} z ${i.pocet} (${pct(i.uspesnost, 0)})` : 'Skóre intuície'),
         el('p', {}, M.zaverIntuicie(i), !i.pocet && i.cakaju.length ? ` Najbližší horizont je ${datum(i.cakaju[0].horizont)}.` : ''),
         i.pocet ? el('table', { class: 'vysledok' }, el('tbody', {},
-          riadok('Skutočná úspešnosť (95 % interval)', `${pct(i.interval[0], 0)} až ${pct(i.interval[1], 0)}`),
+          riadok('Úspešnosť, 95 % interval', `${pct(i.interval[0], 0)} až ${pct(i.interval[1], 0)}`),
           riadok('Priemerný nadvýnos', znamienko(i.priemer_nadvynos_eur)),
           i.priemer_zasah_eur != null ? riadok('Priemer pri zásahu', znamienko(i.priemer_zasah_eur)) : null,
           i.priemer_minutie_eur != null ? riadok('Priemer pri omyle', znamienko(i.priemer_minutie_eur)) : null,
