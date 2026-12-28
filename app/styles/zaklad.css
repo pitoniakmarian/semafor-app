@@ -124,6 +124,17 @@ details.karta summary { cursor: pointer; }
 .graf-karta .tabulka-lotov { margin-top: .5rem; }
 .metriky th:nth-child(n+2), .metriky td:nth-child(n+2) { width: 5.5rem; }
 
+
+/* Test úloh P1 (48c, 78) */
+#test-p1 h3 { font-size: 1rem; margin: 1.2rem 0 .4rem; }
+#test-p1 .pole input, #test-p1 .pole select { width: 100%; min-width: 0; }
+#test-p1 form details { display: grid; gap: .6rem; }
+#test-p1 form summary { cursor: pointer; }
+#test-p1 form details .pole { margin: .5rem 0; }
+#testy-pozicii td { vertical-align: top; }
+#testy-pozicii td:last-child { white-space: nowrap; }
+.tlmenie th:not(:first-child), .tlmenie td:not(:first-child) { text-align: right; }
+.test-kandidata p { margin: .4rem 0; }
 /* Kam s novými peniazmi (49a–49c) */
 .vklad { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .6rem; }
 .vklad input { width: 100%; min-width: 0; }
