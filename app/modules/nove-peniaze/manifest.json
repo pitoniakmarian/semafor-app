@@ -1,0 +1,27 @@
+{
+  "id": "nove-peniaze",
+  "nazov": "Kam s novými peniazmi",
+  "menu": {
+    "mobil": "Nové peniaze",
+    "pc": "Kam s novými peniazmi"
+  },
+  "obrazovky": [
+    "vklad v EUR a časť fondu → rozdelenie medzi cash a pozície podľa pásma P3 (49a)",
+    "strop podľa úlohy P1 a podľa dnešných titulov s limitmi P2 (49a)",
+    "semafor len ako informácia (49c)"
+  ],
+  "cita_z_jadra": [
+    "derived/pozicie.json (semafor-data engine/modules/pozicie: ten istý výpočet ako snapshot)",
+    "config/policy/policy_v1_2.json"
+  ],
+  "zapisuje": [],
+  "planovane_ulohy": [],
+  "upozornenia": [],
+  "do_snapshotu": [],
+  "testy": [
+    "rozdelenie vkladu nad pásmom, v pásme a pod pásmom P3",
+    "limity P2 voči celku po vklade, úlohy P1 podľa časti",
+    "pri žiadnom vstupe nevznikne návrh predaja (49b)",
+    "stav semaforu nemení návrh (49c)"
+  ]
+}
