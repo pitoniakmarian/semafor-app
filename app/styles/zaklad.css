@@ -119,3 +119,7 @@ details.karta summary { cursor: pointer; }
 .obal-dlazdice { display: contents; }
 .graf-stlpec { fill: var(--rad-s); }
 .graf-nula { stroke: #555; stroke-width: 1; }
+
+/* Výkonnosť (43f, 48b): tabuľky pod grafom */
+.graf-karta .tabulka-lotov { margin-top: .5rem; }
+.metriky th:nth-child(n+2), .metriky td:nth-child(n+2) { width: 5.5rem; }
