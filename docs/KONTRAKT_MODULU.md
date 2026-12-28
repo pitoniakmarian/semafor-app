@@ -31,7 +31,8 @@ Rovnaké `<id>` v oboch repozitároch. Modul sa zapína a vypína v `app/modules
 2. Zmena dátového modelu je migrácia s verziou, nikdy ručná úprava súborov.
 3. Výpočet je funkcia s testom (vstupná cena, TWR, 1-ročný test lotu, limit pozície).
 4. Modul hlási porušenie politiky, nerozhoduje. Nikdy nenavrhne predaj kvôli semaforu.
-5. V `semafor-app` nie sú žiadne dáta, tickery ani tokeny.
+5. Obrazovka neopakuje to, čo ukazuje iný modul; prepojí naň cez `data.prejdi(id, ciel)`. Cieľový modul dostane `data.ciel`, tlačidlo Späť pridá shell.
+6. V `semafor-app` nie sú žiadne dáta, tickery ani tokeny.
 
 ## Cesta zmeny do ostrej verzie
 

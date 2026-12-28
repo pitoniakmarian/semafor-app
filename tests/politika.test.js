@@ -2,7 +2,7 @@
 // Vymyslené dáta. Výpočet súladu testuje semafor-data (tests/politika.test.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chybaSuboru, poruseniaPodlaPravidla, parametre, pocitadlo, TEXT_STAVU } from '../app/modules/politika/vypocet.js';
+import { chybaSuboru, poruseniaPodlaPravidla, cielPravidla, parametre, pocitadlo, TEXT_STAVU } from '../app/modules/politika/vypocet.js';
 import { obsah } from '../app/modules/politika/obrazovka.js';
 import { pct } from '../app/core/format.js';
 
@@ -42,18 +42,22 @@ test('kontrola súboru súladu', () => {
   assert.match(chybaSuboru(null), /prázdny/);
 });
 
-test('44b: umelé porušenie sa zobrazí v paneli „čo je dnes mimo pravidiel“', () => {
-  const uzly = obsah(el, SULAD, POLICY);
-  const koren = { deti: uzly };
-  const panel = najdi(koren, (n) => n.attrs?.id === 'panel-suladu');
-  assert.equal(panel.tag, 'ul');
-  assert.match(text(panel), /P2: AKC: priama akcia 8,0 % celku, limit 5 %/);
-  assert.match(text(panel), /zastaví prílev, nespúšťa predaj/);
+test('44b: umelé porušenie je v stave pravidla a ťuknutie vedie na pozíciu', () => {
+  let skok = null;
+  const vstup = { ...SULAD, porusenia: [{ ...SULAD.porusenia[0], isin: 'A' }] };
+  const koren = { deti: obsah(el, vstup, POLICY, null, (...x) => { skok = x; }) };
+  assert.equal(najdi(koren, (n) => n.attrs?.id === 'panel-suladu'), null);   // zhrnutie sa neopakuje
   const stav = najdi(koren, (n) => n.attrs?.id === 'stav-pravidiel');
   assert.match(text(stav), /mimo pravidiel \(1\)/);
-  // bez porušení panel hlási, že je všetko v pravidlách
-  const ok = najdi({ deti: obsah(el, { ...SULAD, porusenia: [] }, POLICY) }, (n) => n.attrs?.id === 'panel-suladu');
-  assert.match(text(ok), /Nič/);
+  const tlacidla = (n) => (typeof n === 'string' ? [] : [...(n.tag === 'button' ? [n] : []), ...(n.deti ?? []).flatMap(tlacidla)]);
+  assert.equal(tlacidla(stav).length, 1);                                    // pravidlo v poriadku odkaz nemá
+  tlacidla(stav)[0].attrs.onclick();
+  assert.deepEqual(skok, ['pozicie', { tituly: [{ isin: 'A' }] }]);
+});
+
+test('ciele pravidiel: P1 nesie dôvod, P3 mieri na cash fondu', () => {
+  assert.deepEqual(cielPravidla({ id: 'P1', porusenia: [{ isin: 'A', cast: 'EIC', text: 'nespĺňa' }] }), { tituly: [{ isin: 'A', cast: 'EIC', dovod: 'nespĺňa' }] });
+  assert.deepEqual(cielPravidla({ id: 'P3', porusenia: [{ isin: null, cast: null, text: 'cash' }] }), { tituly: [{ cash: true }] });
 });
 
 test('44c: história verzií ukazuje v1 s dátumom schválenia 6. 12. 2026', () => {
@@ -112,17 +116,20 @@ const panelP4b = (p4b) => najdi({ deti: obsah(el, { ...SULAD, p4b }, POLICY) }, 
 
 test('79: počítadlo ukazuje zisk roka, limit, zostatok, časti a predaje', () => {
   const t = text(panelP4b(P4B));
-  assert.match(t, /120,50 €limit 500 €/);
+  assert.match(t, /Realizovaný zisk 2026 120,50 € z 500 €/);
   assert.match(t, /Do limitu zostáva 379,50 €/);
   assert.match(t, /EICk 12\. 12\. 2026/);
   assert.match(t, /Predaje v roku 2026 \(2\)/);
   assert.match(t, /SVETna poplatok24\. 6\. 2022nad rok80,00 €/);
+  assert.equal(panelP4b(P4B).tag, 'details'); assert.equal(panelP4b(P4B).attrs.open, false);
+  assert.match(text(panelP4b({ ...P4B, rok: 2027 })), /Realizovaný zisk 2027/);
   assert.deepEqual(pocitadlo(P4B), { stav: 'ok', podiel: 0.241, sirka: 24 });
 });
 
 test('79: prekročený limit, merač najviac 100 %', () => {
   const nad = { ...P4B, zisk_pod_rok_eur: 650, zostava_eur: 0, nad_limitom: true };
   assert.match(text(panelP4b(nad)), /Limit prekročený o 150,00 €/);
+  assert.equal(panelP4b(nad).attrs.open, true);
   assert.equal(pocitadlo(nad).stav, 'nad'); assert.equal(pocitadlo(nad).sirka, 100);
 });
 

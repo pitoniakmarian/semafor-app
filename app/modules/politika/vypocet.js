@@ -29,6 +29,13 @@ export function poruseniaPodlaPravidla(d) {
   return d.pravidla.map((p) => ({ ...p, porusenia: d.porusenia.filter((x) => x.pravidlo === p.id) }));
 }
 
+// Prelink na Pozície z riadku pravidla: tituly mimo pravidla. Dôvod ide len pri P1; P2 a P3 má pozícia na karte sama.
+export function cielPravidla(p) {
+  return { tituly: p.porusenia.map((x) => ({
+    ...(x.isin ? { isin: x.isin } : { cash: p.id === 'P3' }), ...(x.cast ? { cast: x.cast } : {}),
+    ...(p.id.startsWith('P1') ? { dovod: x.text } : {}) })) };
+}
+
 const NAZOV_ULOHY = { Tematicka_stavka: 'Tematická stávka', Naklon: 'Náklon' };
 const nazov = (k) => NAZOV_ULOHY[k] ?? k;
 

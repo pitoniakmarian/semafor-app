@@ -6,10 +6,9 @@
     "pc": "Politika"
   },
   "obrazovky": [
-    "panel súladu: čo je dnes mimo pravidiel (P1, P1b, P2, P3) a čo predpisuje politika (44b)",
-    "stav pravidiel P1–P4 s tým, čo sa strojovo neoverí",
-    "realizovaný zisk roka z lotov pod rok voči limitu P4(b) 500 € so zoznamom predajov (79)",
-    "testy úloh P1 zo spätného testu, test kandidáta podľa ISIN, tlmenie IBKR voči EIC (48c, 78)",
+    "stav pravidiel P1–P4 s tým, čo sa strojovo neoverí; stav mimo pravidiel vedie na dotknuté Pozície (44b)",
+    "zbalený realizovaný zisk aktuálneho roka z lotov pod rok voči limitu P4(b) so zoznamom predajov (79)",
+    "testy úloh P1 zo spätného testu s prelinkom na Pozície, test kandidáta podľa ISIN, tlmenie IBKR voči EIC (48c, 78)",
     "parametre P1–P4 zo strojového zápisu politiky (44a)",
     "história verzií s dátumom schválenia a úpravami zápisu (44c)"
   ],
@@ -37,6 +36,6 @@
     "parametre P1–P4 z policy",
     "test kandidáta: kontrola zadania, výsledok, výhrady, chyba symbolu (48c, 78)",
     "počítadlo P4(b): suma, zostatok, prekročenie, neúplné dáta (79)",
-    "umelé porušenie sa zobrazí v paneli (44b); výpočet súladu testuje semafor-data (tests/politika.test.js)"
+    "umelé porušenie sa zobrazí v stave pravidla a vedie na pozíciu (44b); výpočet súladu testuje semafor-data (tests/politika.test.js)"
   ]
 }

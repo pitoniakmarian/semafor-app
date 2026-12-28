@@ -75,6 +75,7 @@ fieldset.falzifikator legend { color: var(--jemne); font-size: .9rem; padding: 0
 .riadok > * { flex: 1 1 auto; min-width: 0; }
 .riadok .uzke { flex: 0 0 5rem; }
 .riadok > span { flex: 0 0 auto; }
+.riadok .znamienko { flex: 0 0 2.8rem; padding: .7rem 0; }
 .zaskrtnutie { display: flex; gap: .4rem; align-items: center; }
 .karta.zapis.demo { border-left: 4px solid #6cb6ff; }
 .karta.zapis.realny { border-left: 4px solid var(--akcent); }
@@ -88,15 +89,17 @@ table.vysledok td:first-child { color: var(--jemne); }
 details.karta { padding: .5rem .8rem; }
 details.karta summary { cursor: pointer; }
 .pocitadlo { padding-top: .6rem; }
-.pocitadlo .velke { font-size: 1.4rem; }
-.pocitadlo summary { cursor: pointer; margin-top: .6rem; }
+.odkaz { background: none; color: #6cb6ff; font: inherit; font-weight: inherit; padding: .35rem 0; margin: -.35rem 0; text-align: left; text-decoration: underline; text-underline-offset: .2rem; cursor: pointer; }
+.karta.pozicia.zvyraznena { outline: 2px solid #6cb6ff; scroll-margin-top: 3.5rem; }
+#navrat { position: sticky; top: .5rem; z-index: 1; margin: 0; padding: .5rem .8rem; background: #262626; border-radius: .5rem; text-decoration: none; }
+.pocitadlo .merac { margin-top: .6rem; }
+.pocitadlo details summary { cursor: pointer; margin-top: .6rem; }
 .pocitadlo td, .pocitadlo th { text-align: right; }
 .pocitadlo td { white-space: nowrap; }
 .pocitadlo td:first-child, .pocitadlo th:first-child { text-align: left; }
 .merac { height: .5rem; background: #333; border-radius: .25rem; overflow: hidden; margin: .4rem 0; }
 .merac span { display: block; height: 100%; background: var(--akcent); }
 .pocitadlo.nad .merac span { background: var(--chyba); }
-.pocitadlo.nad .velke { color: var(--chyba); }
 
 /* Graf Hodnota (43b): farby radov = slot 1 a 2 tmavej palety (dataviz, validované na tmavom povrchu) */
 .graf-karta { --rad-h: #338ced; --rad-v: #e76624; --rad-s: #00a888; }
@@ -130,3 +133,13 @@ details.karta summary { cursor: pointer; }
 #testy-pozicii td:last-child { white-space: nowrap; }
 .tlmenie th:not(:first-child), .tlmenie td:not(:first-child) { text-align: right; }
 .test-kandidata p { margin: .4rem 0; }
+
+/* Kam s novými peniazmi (49a–49c) */
+.vklad { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .6rem; }
+.vklad input { width: 100%; min-width: 0; }
+.p3-vklad .dlazdica { background: #262626; }
+.p3-vklad.mimo { border-left: 4px solid #f5a524; }
+#nove-peniaze td { vertical-align: top; }
+#nove-peniaze td:not(:first-child) { text-align: right; white-space: nowrap; }
+#nove-peniaze th:not(:first-child) { text-align: right; }
+#nove-peniaze tr.bez-miesta td { color: var(--jemne); }

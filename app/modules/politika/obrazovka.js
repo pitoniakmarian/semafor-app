@@ -1,9 +1,12 @@
-// Obrazovka Politika (úlohy 44a–44c): panel „čo je dnes mimo pravidiel“, parametre P1–P4 a história verzií.
+// Obrazovka Politika (úlohy 44a–44c): stav pravidiel s prelinkom na Pozície, testy úloh P1, parametre a história verzií.
 // Súlad a história sú z derived/politika.json (semafor-data, ten istý výpočet ako snapshot pre Claude);
 // parametre z config/policy/policy_v1_2.json. Modul hlási porušenie, nerozhoduje a nenavrhuje predaj.
-import { SUBOR_POLITIKY, chybaSuboru, poruseniaPodlaPravidla, parametre, pocitadlo, TEXT_STAVU, TYP_PREDAJA } from './vypocet.js';
+import { SUBOR_POLITIKY, chybaSuboru, poruseniaPodlaPravidla, cielPravidla, parametre, pocitadlo, TEXT_STAVU, TYP_PREDAJA } from './vypocet.js';
 import { SUBOR_TESTU, ULOHY_KANDIDATA, TEXT_VERDIKTU, chybaTestu, zadanie, najdiIsin, hotove, vetaTestu, vyhrady } from './test_p1.js';
 import { pct, eur, cislo, datum } from '../../core/format.js';
+
+// Prelink vyzerá ako odkaz, správa sa ako tlačidlo (appka nemá adresy obrazoviek).
+const odkaz = (el, text, onclick) => el('button', { class: 'odkaz', type: 'button', onclick }, text);
 
 export function vykresli({ el, data }) {
   const obal = el('div', { id: 'politika' }, el('h1', {}, 'Politika'), el('p', { class: 'jemne' }, 'Načítavam súlad…'));
@@ -16,8 +19,9 @@ export function vykresli({ el, data }) {
       const chyba = chybaSuboru(d);
       if (chyba) throw new Error(chyba);
       const testy = el('div', { id: 'test-p1' });
-      obal.replaceChildren(...obsah(el, d, data.policy, testy));
-      sekciaTestu({ el, gh: data.gh, obal: testy });
+      obal.replaceChildren(...obsah(el, d, data.policy, testy, data.prejdi));
+      sekciaTestu({ el, gh: data.gh, obal: testy, prejdi: data.prejdi })
+        .then(() => { if (data.ciel?.posun && obal.isConnected) window.scrollTo(0, data.ciel.posun); });
     })
     .catch((e) => obal.replaceChildren(el('h1', {}, 'Politika'),
       el('p', { class: 'chyba', role: 'alert' }, e.status === 404
@@ -27,7 +31,7 @@ export function vykresli({ el, data }) {
   return [obal];
 }
 
-export function obsah(el, d, policy, testy = null) {
+export function obsah(el, d, policy, testy = null, prejdi = () => {}) {
   const skupiny = poruseniaPodlaPravidla(d);
   const dni = Object.entries(d.datum_casti ?? {});
   return [
@@ -36,23 +40,18 @@ export function obsah(el, d, policy, testy = null) {
       `Politika ${d.policy_verzia ?? '?'}${d.policy_platna_od ? `, platná od ${datum(d.policy_platna_od)}` : ''} · dáta `,
       dni.map(([c, x]) => `${c} k ${datum(x)}`).join(', ')),
 
-    el('h2', {}, 'Čo je dnes mimo pravidiel'),
-    d.porusenia.length
-      ? el('ul', { class: 'fronta', id: 'panel-suladu' }, d.porusenia.map((x) => el('li', { 'data-pravidlo': x.pravidlo },
-        el('strong', {}, `${x.pravidlo}: ${x.text}`),
-        x.detail ? el('div', { class: 'jemne' }, x.detail) : null,
-        el('div', {}, x.nasledok))))
-      : el('p', { id: 'panel-suladu', class: 'ok' }, '✓ Nič. P1–P3 sú v pravidlách.'),
+    el('table', { id: 'stav-pravidiel' },
+      el('thead', {}, el('tr', {}, el('th', {}, 'Pravidlo'), el('th', {}, 'Stav'))),
+      el('tbody', {}, skupiny.map((p) => {
+        const popis = `${TEXT_STAVU[p.stav] ?? p.stav}${p.porusenia.length ? ` (${p.porusenia.length})` : ''}`;
+        return el('tr', { 'data-pravidlo': p.id },
+          el('td', {}, el('strong', {}, p.nazov), el('div', { class: 'jemne' }, p.neoverene)),
+          el('td', { class: p.stav === 'mimo' ? 'varovanie' : p.stav === 'ok' ? 'ok' : 'jemne' },
+            p.porusenia.length ? odkaz(el, popis, () => prejdi('pozicie', cielPravidla(p))) : popis));
+      }))),
     el('p', { class: 'jemne' }, 'Modul hlási porušenie, nerozhoduje. Predaj ospravedlňuje iba vyvrátená téza (P4).'),
 
     ...pocitadloP4b(el, d.p4b),
-
-    el('table', { id: 'stav-pravidiel' },
-      el('thead', {}, el('tr', {}, el('th', {}, 'Pravidlo'), el('th', {}, 'Stav'))),
-      el('tbody', {}, skupiny.map((p) => el('tr', { 'data-pravidlo': p.id },
-        el('td', {}, el('strong', {}, p.nazov), el('div', { class: 'jemne' }, p.neoverene)),
-        el('td', { class: p.stav === 'mimo' ? 'varovanie' : p.stav === 'ok' ? 'ok' : 'jemne' },
-          TEXT_STAVU[p.stav] ?? p.stav, p.porusenia.length ? ` (${p.porusenia.length})` : null))))),
 
     testy,
 
@@ -66,14 +65,12 @@ function pocitadloP4b(el, b) {
   if (!p) return [];
   const suma = (n) => (n === null || n === undefined ? '?' : eur(n, 2));
   return [
-    el('h2', {}, `Realizovaný zisk ${b.rok} (P4)`),
-    el('div', { class: p.stav === 'nad' ? 'karta pocitadlo nad' : 'karta pocitadlo', id: 'pocitadlo-p4b' },
+    el('details', { class: p.stav === 'nad' ? 'karta pocitadlo nad' : 'karta pocitadlo', id: 'pocitadlo-p4b', open: p.stav !== 'ok' },
+      el('summary', {}, el('strong', {}, `Realizovaný zisk ${b.rok}`), ' ',
+        el('span', { class: p.stav === 'ok' ? 'jemne' : 'chyba' }, p.stav === 'chyba' ? 'neúplné dáta' : `${eur(b.zisk_pod_rok_eur, 2)} z ${eur(b.limit_eur)} (P4)`)),
       p.stav === 'chyba'
         ? el('p', { class: 'chyba' }, `Súčet sa nedá určiť: ${b.chyby.join('; ')}.`)
         : [
-          el('div', { class: 'riadok-cisel' },
-            el('strong', { class: 'velke' }, eur(b.zisk_pod_rok_eur, 2)),
-            el('span', { class: 'jemne' }, `limit ${eur(b.limit_eur)}`)),
           el('div', { class: 'merac', role: 'img', 'aria-label': `Vyčerpané ${cislo(p.podiel * 100, 0)} % limitu` },
             el('span', { style: `width: ${p.sirka}%` })),
           el('div', {}, p.stav === 'nad' ? `Limit prekročený o ${eur(b.zisk_pod_rok_eur - b.limit_eur, 2)}.` : `Do limitu zostáva ${eur(b.zostava_eur, 2)}.`),
@@ -100,9 +97,9 @@ function pocitadloP4b(el, b) {
 const triedaVerdiktu = (v) => (v === 'splna' ? 'ok' : v === 'nesplna' ? 'chyba' : 'jemne');
 const CAKANIE = { krok: 10000, pokusov: 24 };
 
-async function sekciaTestu({ el, gh, obal }) {
+async function sekciaTestu({ el, gh, obal, prejdi }) {
   const s = { d: null, chyba: null, form: { isin: '', symbol: '', uloha: 'Kotva', nahrada: '', zaistena: false }, sprava: null, vysledok: null, bezi: false };
-  const kresli = () => obal.replaceChildren(...obsahTestu(el, s, odosli));
+  const kresli = () => obal.replaceChildren(...obsahTestu(el, s, odosli, prejdi));
   const nacitaj = async () => {
     const d = JSON.parse(await gh.text(SUBOR_TESTU));
     const ch = chybaTestu(d);
@@ -136,12 +133,11 @@ async function sekciaTestu({ el, gh, obal }) {
   kresli();
 }
 
-export function obsahTestu(el, s, odosli) {
+export function obsahTestu(el, s, odosli, prejdi = () => {}) {
   const nadpis = el('h2', {}, 'Testy úloh (P1)');
   if (s.chyba) return [nadpis, el('p', { class: 'jemne' }, s.chyba)];
   const { d } = s, pr = d.pravidla;
   const testovane = d.pozicie.filter((p) => p.verdikt);
-  const kandidati = d.kandidati.filter((k) => !k.drzany);
   const vybrany = s.vysledok ? najdiIsin(d, s.vysledok) : null;
   return [
     nadpis,
@@ -149,23 +145,22 @@ export function obsahTestu(el, s, odosli) {
     el('table', { id: 'testy-pozicii' },
       el('thead', {}, el('tr', {}, el('th', {}, 'Pozícia'), el('th', {}, 'Test'))),
       el('tbody', {}, testovane.map((p) => el('tr', { 'data-isin': p.isin },
-        el('td', {}, el('strong', {}, p.ticker), ` ${ULOHY_KANDIDATA[p.uloha]}`,
+        el('td', {}, el('strong', {}, odkaz(el, p.ticker, () => prejdi('pozicie', { tituly: [{ isin: p.isin, cast: p.cast }] }))), ` ${ULOHY_KANDIDATA[p.uloha]}`,
           el('div', { class: 'jemne' }, vetaTestu(p, pr, { pct, cislo })), vyhrady(p, pr).map((v) => el('div', { class: 'jemne' }, v))),
         el('td', { class: triedaVerdiktu(p.verdikt) }, TEXT_VERDIKTU[p.verdikt]))))),
 
     el('h3', {}, 'Test kandidáta'),
     formular(el, s, odosli),
     s.sprava ? el('p', { class: s.sprava.chyba ? 'chyba' : 'jemne', role: s.sprava.chyba ? 'alert' : 'status' }, s.sprava.text) : null,
-    vybrany ? kartaTestu(el, vybrany, pr, true) : null,
-    kandidati.filter((k) => k.isin !== vybrany?.isin).map((k) => kartaTestu(el, k, pr, false)),
+    vybrany ? kartaTestu(el, vybrany, pr) : null,
 
     el('h3', {}, 'Tlmenie IBKR voči EIC (P0)'),
     el('table', { id: 'tlmenie', class: 'tlmenie' },
       el('thead', {}, el('tr', {}, el('th', {}, 'Okno'), el('th', {}, 'Downside capture'), el('th', {}, 'Korelácia v poklese'), el('th', {}, 'Cieľ'))),
-      el('tbody', {}, d.tlmenie.flatMap((o) => [['IBKR', o.ibkr], ['bez Likvidity', o.ibkr_bez_likvidity]].map(([n, x]) => el('tr', { 'data-okno': o.nazov },
-        el('td', {}, n, el('div', { class: 'jemne' }, `${o.nazov === 'cele' ? 'celé okno' : `posledných ${x.mesiacov} mes.`}, ${x.mesiacov_poklesu} poklesov`)),
+      el('tbody', {}, d.tlmenie.map(({ nazov, ibkr: x }) => el('tr', { 'data-okno': nazov },
+        el('td', {}, nazov === 'cele' ? 'celé okno' : `posledných ${x.mesiacov} mes.`, el('div', { class: 'jemne' }, `${x.mesiacov_poklesu} poklesov`)),
         el('td', {}, pct(x.downside_capture, 0)), el('td', {}, cislo(x.korelacia_v_poklese)),
-        el('td', { class: n === 'IBKR' ? triedaVerdiktu(x.verdikt) : 'jemne' }, n === 'IBKR' ? TEXT_VERDIKTU[x.verdikt] : 'len informácia')))))),
+        el('td', { class: triedaVerdiktu(x.verdikt) }, TEXT_VERDIKTU[x.verdikt]))))),
     el('p', { class: 'jemne' }, `Cieľ: downside capture pod ${pct(pr.tlmenie_downside_capture_max, 0)} a korelácia v mesiacoch poklesu EIC pod ${cislo(pr.tlmenie_korelacia_v_poklese_max)}. Toto je spätný test dnešného zloženia; ročné hodnotenie podľa P0 ide zo skutočných výnosov.`),
     d.chyby.length ? el('p', { class: 'chyba' }, d.chyby.join('; ')) : null,
   ].flat(Infinity).filter(Boolean);
@@ -189,11 +184,11 @@ function formular(el, s, odosli) {
     el('button', { type: 'submit', disabled: s.bezi }, s.bezi ? 'Počítam…' : 'Otestovať'));
 }
 
-function kartaTestu(el, t, pr, otvorena) {
+function kartaTestu(el, t, pr) {
   const nazov = t.nazov ?? t.ticker ?? t.symbol;
   if (t.chyba) return el('div', { class: 'karta test-kandidata', 'data-isin': t.isin }, el('strong', {}, nazov), el('div', { class: 'jemne' }, t.isin), el('p', { class: 'chyba' }, `${t.chyba}.`));
   const veta = vetaTestu(t, pr, { pct, cislo });
-  return el('details', { class: 'karta test-kandidata', 'data-isin': t.isin, open: otvorena },
+  return el('details', { class: 'karta test-kandidata', 'data-isin': t.isin, open: true },
     el('summary', {}, el('strong', {}, nazov), ' ',
       t.verdikt ? el('span', { class: triedaVerdiktu(t.verdikt) }, `${ULOHY_KANDIDATA[t.uloha]}: ${TEXT_VERDIKTU[t.verdikt]}`) : null,
       veta ? el('div', { class: 'jemne' }, veta) : null),

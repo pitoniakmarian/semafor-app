@@ -2,7 +2,7 @@
 // Vymyslené dáta, žiadne skutočné čísla ani ISIN. Výpočty váhy, P2, lotov a zisku testuje semafor-data.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chybaSuboru, moznostiFiltra, filtruj, sucet, textUlohy, porusenia, suhrnP2, textRoka, textVynosu, VSETKO } from '../app/modules/pozicie/vypocet.js';
+import { chybaSuboru, moznostiFiltra, filtruj, sucet, textUlohy, porusenia, suhrnP2, textRoka, textVynosu, zvyraznene, VSETKO } from '../app/modules/pozicie/vypocet.js';
 import { pct, datum } from '../app/core/format.js';
 
 const pozicie = [
@@ -76,4 +76,13 @@ test('42c: text 1 roka držby', () => {
   assert.equal(textRoka(pozicie[1], f), 'celá nad 1 rok');
   assert.equal(textRoka(pozicie[2], f), '');
   assert.equal(textRoka(pozicie[3], f), '100,0 % kusov pod 1 rok · celá od 1. 7. 2027');
+});
+
+test('prelink: zvýrazní len dotknuté pozície, cash fondu podľa P3', () => {
+  const p = [{ cast: 'EIC', isin: 'A' }, { cast: 'IBKR', isin: 'A' }, { cast: 'IBKR', isin: 'B', nad_pasmom_p3: true }, { cast: 'IBKR', isin: null, nad_pasmom_p3: true }];
+  assert.deepEqual([...zvyraznene(p, { tituly: [{ isin: 'A', cast: 'IBKR', dovod: 'x' }] })], [['IBKR|A', 'x']]);
+  assert.equal(zvyraznene(p, { tituly: [{ isin: 'A' }] }).size, 2);
+  assert.deepEqual([...zvyraznene(p, { tituly: [{ cash: true }] }).keys()], ['IBKR|B', 'IBKR|cash']);
+  assert.equal(zvyraznene(p, { tituly: [{ cash: false }] }).size, 0);
+  assert.equal(zvyraznene(p, null).size, 0);
 });
