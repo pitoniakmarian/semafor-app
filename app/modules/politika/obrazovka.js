@@ -2,6 +2,7 @@
 // Súlad a história sú z derived/politika.json (semafor-data, ten istý výpočet ako snapshot pre Claude);
 // parametre z config/policy/policy_v1_2.json. Modul hlási porušenie, nerozhoduje a nenavrhuje predaj.
 import { SUBOR_POLITIKY, chybaSuboru, poruseniaPodlaPravidla, parametre, pocitadlo, TEXT_STAVU, TYP_PREDAJA } from './vypocet.js';
+import { SUBOR_TESTU, ULOHY_KANDIDATA, TEXT_VERDIKTU, chybaTestu, zadanie, najdiIsin, hotove, vetaTestu, vyhrady } from './test_p1.js';
 import { pct, eur, cislo, datum } from '../../core/format.js';
 
 export function vykresli({ el, data }) {
@@ -14,7 +15,9 @@ export function vykresli({ el, data }) {
     .then((d) => {
       const chyba = chybaSuboru(d);
       if (chyba) throw new Error(chyba);
-      obal.replaceChildren(...obsah(el, d, data.policy));
+      const testy = el('div', { id: 'test-p1' });
+      obal.replaceChildren(...obsah(el, d, data.policy, testy));
+      sekciaTestu({ el, gh: data.gh, obal: testy });
     })
     .catch((e) => obal.replaceChildren(el('h1', {}, 'Politika'),
       el('p', { class: 'chyba', role: 'alert' }, e.status === 404
@@ -24,7 +27,7 @@ export function vykresli({ el, data }) {
   return [obal];
 }
 
-export function obsah(el, d, policy) {
+export function obsah(el, d, policy, testy = null) {
   const skupiny = poruseniaPodlaPravidla(d);
   const dni = Object.entries(d.datum_casti ?? {});
   return [
@@ -51,8 +54,10 @@ export function obsah(el, d, policy) {
         el('td', { class: p.stav === 'mimo' ? 'varovanie' : p.stav === 'ok' ? 'ok' : 'jemne' },
           TEXT_STAVU[p.stav] ?? p.stav, p.porusenia.length ? ` (${p.porusenia.length})` : null))))),
 
+    testy,
+
     ...parametreAHistoria(el, d, policy),
-  ];
+  ].filter(Boolean);
 }
 
 // Počítadlo P4(b) (úloha 79): realizovaný zisk roka z lotov pod rok voči limitu. Číslo počíta semafor-data.
@@ -89,6 +94,122 @@ function pocitadloP4b(el, b) {
             el('td', {}, datum(x.datum_nakupu), el('div', { class: 'jemne' }, x.nad_rok ? 'nad rok' : 'pod rok')),
             el('td', {}, eur(x.zisk_eur, 2)))))))) : el('p', { class: 'jemne' }, `V roku ${b.rok} nie je v dátach žiadny predaj.`)),
   ];
+}
+
+// ---------- Testy úloh P1 a kandidátov (48c, 78) ----------
+const triedaVerdiktu = (v) => (v === 'splna' ? 'ok' : v === 'nesplna' ? 'chyba' : 'jemne');
+const CAKANIE = { krok: 10000, pokusov: 24 };
+
+async function sekciaTestu({ el, gh, obal }) {
+  const s = { d: null, chyba: null, form: { isin: '', symbol: '', uloha: 'Kotva', nahrada: '', zaistena: false }, sprava: null, vysledok: null, bezi: false };
+  const kresli = () => obal.replaceChildren(...obsahTestu(el, s, odosli));
+  const nacitaj = async () => {
+    const d = JSON.parse(await gh.text(SUBOR_TESTU));
+    const ch = chybaTestu(d);
+    if (ch) throw new Error(ch);
+    s.d = d;
+  };
+  async function odosli() {
+    const znamy = najdiIsin(s.d, s.form.isin);
+    if (znamy && !s.form.symbol.trim()) { s.vysledok = znamy.isin; s.sprava = null; return kresli(); }
+    const { chyby, kandidat, cesta } = zadanie(s.form);
+    if (chyby.length) { s.sprava = { chyba: true, text: chyby.join(' ') }; return kresli(); }
+    s.bezi = true; s.vysledok = null; s.sprava = { text: 'Ukladám zadanie…' }; kresli();
+    try {
+      const text = JSON.stringify(kandidat, null, 2) + '\n';
+      const stary = await gh.textSoSha(cesta).catch((e) => { if (e.status === 404) return null; throw e; });
+      if (!stary) await gh.vytvor(cesta, text, `kandidát P1 ${kandidat.isin} z appky`);
+      else if (stary.text !== text) await gh.aktualizuj(cesta, text, `kandidát P1 ${kandidat.isin} z appky`, stary.sha);
+      s.sprava = { text: 'Zadanie je uložené. Sťahujem ceny a počítam test, trvá to asi minútu.' }; kresli();
+      for (let i = 0; i < CAKANIE.pokusov && !hotove(s.d, kandidat); i++) {
+        await new Promise((r) => setTimeout(r, CAKANIE.krok));
+        if (!obal.isConnected) return;                 // používateľ medzitým odišiel z obrazovky
+        await nacitaj().catch(() => {});               // výpadok siete pri čakaní nevadí
+      }
+      if (hotove(s.d, kandidat)) { s.vysledok = kandidat.isin; s.sprava = null; } else s.sprava = { chyba: true, text: 'Výsledok ešte neprišiel. Zadanie je uložené; otvor Politiku o pár minút znova.' };
+    } catch (e) { s.sprava = { chyba: true, text: e.message || String(e) }; }
+    s.bezi = false; kresli();
+  }
+  try { await nacitaj(); } catch (e) {
+    s.chyba = e.status === 404 ? `Súbor ${SUBOR_TESTU} ešte nie je v dátach (vytvorí ho ranný import).` : `Test sa nepodarilo načítať: ${e.message || e}`;
+  }
+  kresli();
+}
+
+export function obsahTestu(el, s, odosli) {
+  const nadpis = el('h2', {}, 'Testy úloh (P1)');
+  if (s.chyba) return [nadpis, el('p', { class: 'jemne' }, s.chyba)];
+  const { d } = s, pr = d.pravidla;
+  const testovane = d.pozicie.filter((p) => p.verdikt);
+  const kandidati = d.kandidati.filter((k) => !k.drzany);
+  const vybrany = s.vysledok ? najdiIsin(d, s.vysledok) : null;
+  return [
+    nadpis,
+    el('p', { class: 'jemne' }, `Spätný test dnešného zloženia, mesačne v EUR od ${mesiac(d.okno.od)} do ${mesiac(d.okno.do)}: ${d.okno.mesiacov} mesiacov, z toho ${d.okno.mesiacov_poklesu} poklesov akcií. Ukazuje minulosť, nie prognózu.`),
+    el('table', { id: 'testy-pozicii' },
+      el('thead', {}, el('tr', {}, el('th', {}, 'Pozícia'), el('th', {}, 'Test'))),
+      el('tbody', {}, testovane.map((p) => el('tr', { 'data-isin': p.isin },
+        el('td', {}, el('strong', {}, p.ticker), ` ${ULOHY_KANDIDATA[p.uloha]}`,
+          el('div', { class: 'jemne' }, vetaTestu(p, pr, { pct, cislo })), vyhrady(p, pr).map((v) => el('div', { class: 'jemne' }, v))),
+        el('td', { class: triedaVerdiktu(p.verdikt) }, TEXT_VERDIKTU[p.verdikt]))))),
+
+    el('h3', {}, 'Test kandidáta'),
+    formular(el, s, odosli),
+    s.sprava ? el('p', { class: s.sprava.chyba ? 'chyba' : 'jemne', role: s.sprava.chyba ? 'alert' : 'status' }, s.sprava.text) : null,
+    vybrany ? kartaTestu(el, vybrany, pr, true) : null,
+    kandidati.filter((k) => k.isin !== vybrany?.isin).map((k) => kartaTestu(el, k, pr, false)),
+
+    el('h3', {}, 'Tlmenie IBKR voči EIC (P0)'),
+    el('table', { id: 'tlmenie', class: 'tlmenie' },
+      el('thead', {}, el('tr', {}, el('th', {}, 'Okno'), el('th', {}, 'Downside capture'), el('th', {}, 'Korelácia v poklese'), el('th', {}, 'Cieľ'))),
+      el('tbody', {}, d.tlmenie.flatMap((o) => [['IBKR', o.ibkr], ['bez Likvidity', o.ibkr_bez_likvidity]].map(([n, x]) => el('tr', { 'data-okno': o.nazov },
+        el('td', {}, n, el('div', { class: 'jemne' }, `${o.nazov === 'cele' ? 'celé okno' : `posledných ${x.mesiacov} mes.`}, ${x.mesiacov_poklesu} poklesov`)),
+        el('td', {}, pct(x.downside_capture, 0)), el('td', {}, cislo(x.korelacia_v_poklese)),
+        el('td', { class: n === 'IBKR' ? triedaVerdiktu(x.verdikt) : 'jemne' }, n === 'IBKR' ? TEXT_VERDIKTU[x.verdikt] : 'len informácia')))))),
+    el('p', { class: 'jemne' }, `Cieľ: downside capture pod ${pct(pr.tlmenie_downside_capture_max, 0)} a korelácia v mesiacoch poklesu EIC pod ${cislo(pr.tlmenie_korelacia_v_poklese_max)}. Toto je spätný test dnešného zloženia; ročné hodnotenie podľa P0 ide zo skutočných výnosov.`),
+    d.chyby.length ? el('p', { class: 'chyba' }, d.chyby.join('; ')) : null,
+  ].flat(Infinity).filter(Boolean);
+}
+
+const mesiac = (m) => (m ? `${Number(m.slice(5))}/${m.slice(0, 4)}` : '—');
+
+function formular(el, s, odosli) {
+  const f = s.form;
+  const vstup = (k, attrs) => el('input', { value: f[k], autocapitalize: 'characters', autocomplete: 'off', spellcheck: 'false', disabled: s.bezi, oninput: (e) => { f[k] = e.target.value; }, ...attrs });
+  const pole = (popis, v, pozn) => el('label', { class: 'pole' }, el('span', {}, popis), v, pozn ? el('span', { class: 'jemne' }, pozn) : null);
+  return el('form', { id: 'form-kandidat', onsubmit: (e) => { e.preventDefault(); odosli(); } },
+    pole('ISIN', vstup('isin', { id: 'kandidat-isin', maxlength: 12, required: true })),
+    pole('Symbol na Yahoo', vstup('symbol', { id: 'kandidat-symbol' }), 'S príponou burzy, napr. .DE pre Xetru. Pri titule, ktorý už má výsledok, stačí ISIN.'),
+    pole('Úloha', el('select', { id: 'kandidat-uloha', disabled: s.bezi, onchange: (e) => { f.uloha = e.target.value; } },
+      Object.entries(ULOHY_KANDIDATA).map(([k, v]) => el('option', { value: k, selected: k === f.uloha }, v)))),
+    el('details', { open: !!f.nahrada },
+      el('summary', {}, 'Titul je mladší ako rok 2021'),
+      pole('Symbol podobného staršieho titulu', vstup('nahrada', { id: 'kandidat-nahrada' }), 'Doplní mesiace pred vznikom titulu. Výsledok je potom odhad.'),
+      el('label', { class: 'zaskrtnutie' }, el('input', { type: 'checkbox', checked: f.zaistena, disabled: s.bezi, onchange: (e) => { f.zaistena = e.target.checked; } }), ' Testovaný titul je menovo zaistený do EUR')),
+    el('button', { type: 'submit', disabled: s.bezi }, s.bezi ? 'Počítam…' : 'Otestovať'));
+}
+
+function kartaTestu(el, t, pr, otvorena) {
+  const nazov = t.nazov ?? t.ticker ?? t.symbol;
+  if (t.chyba) return el('div', { class: 'karta test-kandidata', 'data-isin': t.isin }, el('strong', {}, nazov), el('div', { class: 'jemne' }, t.isin), el('p', { class: 'chyba' }, `${t.chyba}.`));
+  const veta = vetaTestu(t, pr, { pct, cislo });
+  return el('details', { class: 'karta test-kandidata', 'data-isin': t.isin, open: otvorena },
+    el('summary', {}, el('strong', {}, nazov), ' ',
+      t.verdikt ? el('span', { class: triedaVerdiktu(t.verdikt) }, `${ULOHY_KANDIDATA[t.uloha]}: ${TEXT_VERDIKTU[t.verdikt]}`) : null,
+      veta ? el('div', { class: 'jemne' }, veta) : null),
+    vyhrady(t, pr).map((v) => el('p', { class: 'varovanie' }, v)),
+    el('table', { class: 'vysledok' }, el('tbody', {}, [
+      ['ISIN', t.isin],
+      ['Obdobie', `${mesiac(t.od)} až ${mesiac(t.do)}, ${t.mesiacov} mes., ${t.mesiacov_poklesu} poklesov`],
+      ['Downside capture voči akciám fondu', pct(t.downside_capture, 0)],
+      ['Korelácia s Jadrom', cislo(t.korelacia_jadro)],
+      ['Downside capture voči EIC', pct(t.downside_capture_eic, 0)],
+      ['Korelácia s EIC', cislo(t.korelacia_eic)],
+      ['Výnos ročne', pct(t.vynos_pa)],
+      ['Max. prepad (mesačne)', pct(t.max_prepad)],
+    ].map(([k, v]) => el('tr', {}, el('td', {}, k), el('td', {}, v))))),
+    t.uloha === 'Naklon' ? el('p', { class: 'jemne' }, 'Druhú časť testu Náklonu, pomenovaný náklon a benchmark, dáva zápis v denníku.') : null,
+    t.downside_capture < 0 ? el('p', { class: 'jemne' }, 'Záporný downside capture: titul v mesiacoch poklesu akcií v priemere rástol.') : null);
 }
 
 function parametreAHistoria(el, d, policy) {

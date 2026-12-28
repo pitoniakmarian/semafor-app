@@ -122,6 +122,17 @@ details.karta summary { cursor: pointer; }
 .graf-stlpec { fill: var(--rad-s); }
 .graf-nula { stroke: #555; stroke-width: 1; }
 
+/* Test úloh P1 (48c, 78) */
+#test-p1 h3 { font-size: 1rem; margin: 1.2rem 0 .4rem; }
+#test-p1 .pole input, #test-p1 .pole select { width: 100%; min-width: 0; }
+#test-p1 form details { display: grid; gap: .6rem; }
+#test-p1 form summary { cursor: pointer; }
+#test-p1 form details .pole { margin: .5rem 0; }
+#testy-pozicii td { vertical-align: top; }
+#testy-pozicii td:last-child { white-space: nowrap; }
+.tlmenie th:not(:first-child), .tlmenie td:not(:first-child) { text-align: right; }
+.test-kandidata p { margin: .4rem 0; }
+
 /* Kontrolný rytmus (50b, 50c) */
 #suhrn h3 { font-size: 1rem; margin: 1rem 0 .3rem; }
 .checklist { list-style: none; padding: 0; display: grid; gap: .5rem; }
