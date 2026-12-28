@@ -75,6 +75,7 @@ fieldset.falzifikator legend { color: var(--jemne); font-size: .9rem; padding: 0
 .riadok > * { flex: 1 1 auto; min-width: 0; }
 .riadok .uzke { flex: 0 0 5rem; }
 .riadok > span { flex: 0 0 auto; }
+.riadok .znamienko { flex: 0 0 2.8rem; padding: .7rem 0; }
 .zaskrtnutie { display: flex; gap: .4rem; align-items: center; }
 .karta.zapis.demo { border-left: 4px solid #6cb6ff; }
 .karta.zapis.realny { border-left: 4px solid var(--akcent); }
