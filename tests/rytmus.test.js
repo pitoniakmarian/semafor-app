@@ -1,10 +1,10 @@
-// Modul Kontrolný rytmus v appke (úlohy 50a–50d): checklist revízie, súhrn a upozornenia vo fronte Prehľadu. Vymyslené dáta.
+// Modul Kontrolný rytmus v appke (úlohy 50a–50d): checklist revízie, súhrn a upozornenia. Vymyslené dáta.
 // Každý druh upozornenia vyvoláva test v semafor-data (tests/rytmus.test.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chybaSuboru, stavRevizie, prekazkaDokoncenia, suborRevizie, tyzdne, riadkyHodnoty } from '../app/modules/rytmus/vypocet.js';
-import { obsahRevizie, obsahSuhrnu } from '../app/modules/rytmus/obrazovka.js';
-import { spojFrontu } from '../app/modules/prehlad/vypocet.js';
+import { chybaSuboru, skupinyUpozorneni, stavRevizie, prekazkaDokoncenia, suborRevizie, tyzdne, riadkyHodnoty } from '../app/modules/rytmus/vypocet.js';
+import { obsahRevizie, obsahUpozorneni, obsahSuhrnu } from '../app/modules/rytmus/obrazovka.js';
+import { vykresliFrontu } from '../app/modules/prehlad/obrazovka.js';
 
 function el(tag, attrs = {}, ...deti) {
   return { tag, attrs, deti: deti.flat(Infinity).filter((d) => d !== null && d !== undefined && d !== false) };
@@ -32,8 +32,8 @@ test('50c: checklist: zaškrtnutie, uloženie aj dokončenie', () => {
   const volania = [];
   const kresli = () => el('div', {}, obsahRevizie(el, REVIZIA, s, { dnes: '2027-01-05', prekresli: () => volania.push('prekresli'), uloz: (d) => volania.push(d) }));
   let o = kresli();
-  assert.match(text(o), /prejdené 1 z 2/);
-  assert.match(text(o), /AKC nad limitom/);
+  assert.match(text(o), /Prejdené 1 z 2/);
+  assert.match(text(o), /Zoznam je hore v časti Politika \(1\)/);
   const tlacidlo = (id) => najdi(o, (n) => n.attrs.id === id);
   assert.equal(tlacidlo('dokonci-reviziu').attrs.disabled, true);
   najdi(o, (n) => n.tag === 'input' && !n.attrs.checked).attrs.onchange({ target: { checked: true } });
@@ -64,11 +64,17 @@ test('50b: týždne od najnovšieho aj cez prelom roka; chýbajúca časť je po
   assert.doesNotMatch(text(o), /Trvajúce/);
 });
 
-test('50a: fronta Prehľadu spojí vlastné upozornenia s upozorneniami rytmu, zastaraný import len raz', () => {
-  const vlastna = [{ druh: 'zastarany_import', zavaznost: 'varovanie', text: 'staré EIC' }];
-  const u = (druh, zavaznost) => ({ druh, zavaznost, text: druh, detail: null, akcia: 'a' });
-  const f = spojFrontu(vlastna, { verzia: 1, upozornenia: [u('horizont', 'chyba'), u('zastarany_import', 'varovanie'), u('mix_eic', 'varovanie'), u('vyrocie_lotu', 'info')] });
-  assert.deepEqual(f.map((x) => x.druh), ['horizont', 'zastarany_import', 'mix_eic', 'vyrocie_lotu']);
-  assert.equal(f[1].text, 'staré EIC');
-  assert.deepEqual(spojFrontu(vlastna, null), vlastna);
+test('50a: upozornenia v skupinách; zastaraný import a revízia sa v zozname neopakujú, neznámy druh sa nestratí', () => {
+  const u = (druh, zavaznost = 'varovanie') => ({ druh, zavaznost, text: `text ${druh}`, detail: null, akcia: 'čo s tým', od: '2026-12-28' });
+  const d = { dnes: '2026-12-28', upozornenia: [u('horizont', 'chyba'), u('limit'), u('zastarany_import'), u('mix_eic'), u('vyrocie_lotu', 'info'), u('revizia', 'info'), u('novy_druh')] };
+  assert.deepEqual(skupinyUpozorneni(d.upozornenia).map((s) => [s.nazov, s.polozky.map((x) => x.druh)]),
+    [['Denník', ['horizont', 'mix_eic']], ['Politika', ['limit']], ['Lehoty', ['vyrocie_lotu']], ['Ostatné', ['novy_druh']]]);
+  const o = text(el('div', {}, obsahUpozorneni(el, d)));
+  assert.match(o, /Politika \(1\)/); assert.match(o, /čo s tým/); assert.doesNotMatch(o, /zastarany_import/);
+  assert.match(text(el('div', {}, obsahUpozorneni(el, { dnes: '2026-12-28', upozornenia: [] }))), /Žiadne upozornenia/);
+});
+
+test('43d: Prehľad ukáže len problém importu, inak nič', () => {
+  assert.deepEqual(vykresliFrontu(el, []), []);
+  assert.match(text(el('div', {}, vykresliFrontu(el, [{ druh: 'token_ibkr', zavaznost: 'chyba', text: 'Token expiroval', detail: null, akcia: 'Obnov' }]))), /Token expiroval/);
 });

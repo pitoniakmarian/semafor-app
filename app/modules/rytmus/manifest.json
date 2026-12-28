@@ -8,7 +8,7 @@
   "obrazovky": [
     "štvrťročná revízia ako checklist s podkladmi, poznámkou a dokončením (50c)",
     "týždenný súhrn s výberom týždňa (50b)",
-    "upozornenia sú vo fronte „Treba urobiť“ v Prehľade (50a, 50d)"
+    "upozornenia v skupinách, jediné miesto v appke (50a, 50d); problém importu ukazuje Prehľad"
   ],
   "cita_z_jadra": [
     "derived/rytmus.json (semafor-data engine/modules/rytmus: upozornenia a podklady revízie)",
