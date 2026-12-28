@@ -120,6 +120,11 @@ details.karta summary { cursor: pointer; }
 .graf-stlpec { fill: var(--rad-s); }
 .graf-nula { stroke: #555; stroke-width: 1; }
 
+/* Výkonnosť (43f, 48b): tabuľky pod grafom */
+.graf-karta .tabulka-lotov { margin-top: .5rem; }
+.metriky th:nth-child(n+2), .metriky td:nth-child(n+2) { width: 5.5rem; }
+
+
 /* Test úloh P1 (48c, 78) */
 #test-p1 h3 { font-size: 1rem; margin: 1.2rem 0 .4rem; }
 #test-p1 .pole input, #test-p1 .pole select { width: 100%; min-width: 0; }

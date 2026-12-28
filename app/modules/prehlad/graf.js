@@ -1,5 +1,5 @@
 // Prehľad, graf Hodnota (úloha 43b): hodnota a čisté vklady od začiatku dát z derived/prehlad_hodnota.json
-// (semafor-data engine/modules/prehlad). Appka nič neprepočítava, len kreslí. Výkonnosť (TWR) pribudne s 48a.
+// (semafor-data engine/modules/prehlad). Appka nič neprepočítava, len kreslí. Výkonnosť (TWR) je vo vykonnost.js.
 // geometria() je čistá funkcia s testom (tests/prehlad.test.js); kreslenie je SVG bez knižníc.
 
 export const SUBOR_HODNOTY = 'derived/prehlad_hodnota.json';
@@ -92,7 +92,7 @@ export function najblizsi(body, px) {
 }
 
 const NS = 'http://www.w3.org/2000/svg';
-function s(tag, attrs = {}, ...deti) {
+export function s(tag, attrs = {}, ...deti) {
   const e = document.createElementNS(NS, tag);
   for (const [k, v] of Object.entries(attrs)) if (v !== null && v !== undefined) e.setAttribute(k, v);
   for (const d of deti.flat(Infinity)) if (d !== null && d !== undefined && d !== false) e.append(d);
