@@ -251,3 +251,13 @@ export function variantText(vynos) {
   if (vynos?.variant === 'celkovy') return 'celkový (cena + dividendy)';
   return `cenový (bez dividend)${vynos?.variant_dovod ? `: ${vynos.variant_dovod}` : ''}`;
 }
+
+// ---------- skóre intuície (41i): vety nad poľom `intuicia` z derived/dennik_vysledky.json ----------
+export function sklon(n, jeden, dva, vela) { return `${n} ${n === 1 ? jeden : n >= 2 && n <= 4 ? dva : vela}`; }
+
+// Čo sa z úspešnosti dá povedať; interval je 95 % Wilsonov z enginu.
+export function zaverIntuicie(i) {
+  if (!i?.pocet) return 'Zatiaľ nie je vyhodnotený žiadny demo zápis.';
+  if (!i.odlisitelne) return 'Zatiaľ sa to nedá odlíšiť od náhody.';
+  return i.interval[0] > 0.5 ? 'Lepšie než náhoda.' : 'Horšie než náhoda.';
+}
