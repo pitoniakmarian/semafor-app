@@ -1,6 +1,6 @@
 // Obrazovka Kam s novými peniazmi (úlohy 49a–49c): suma vkladu a časť → priestor podľa P3, P2 a P1.
 // Ukazuje priestor, nevyberá titul. Semafor je len informácia a do výpočtu nevstupuje.
-import { SUBOR_POZICII, CASTI, chybaVstupov, sumaZTextu, priestor, dalsiaTranza, stareData, riadokSemaforu } from './vypocet.js';
+import { SUBOR_POZICII, SUBOR_PREKRYTIA, CASTI, chybaVstupov, sumaZTextu, priestor, dalsiaTranza, stareData, riadokSemaforu } from './vypocet.js';
 import { eur, pct, datum, dnes, dniMedzi } from '../../core/format.js';
 
 const vstup = { suma: '', cast: 'IBKR' };
@@ -14,11 +14,13 @@ export function vykresli({ el, data }) {
   const obal = el('div', { id: 'nove-peniaze' }, el('h1', {}, NADPIS), el('p', { class: 'jemne' }, 'Načítavam pozície…'));
   const chyba = (t) => obal.replaceChildren(el('h1', {}, NADPIS), el('p', { class: 'chyba', role: 'alert' }, t));
   if (!data.gh) { chyba('Chýba prístup k dátam.'); return [obal]; }
-  data.gh.text(SUBOR_POZICII).then(JSON.parse)
-    .then((d) => {
+  // Podiel akcie cez ETF (49d). Bez súboru obrazovka funguje ďalej a prizná horný odhad.
+  const prekrytie = data.gh.text(SUBOR_PREKRYTIA).then(JSON.parse).then((x) => (x?.verzia === 1 && Array.isArray(x.firmy) ? x : null)).catch(() => null);
+  Promise.all([data.gh.text(SUBOR_POZICII).then(JSON.parse), prekrytie])
+    .then(([d, x]) => {
       const ch = chybaVstupov(d, data.policy);
       if (ch) throw new Error(ch);
-      zobraz(el, obal, d, data);
+      zobraz(el, obal, d, data, x);
     })
     .catch((e) => chyba(e.status === 404
       ? `Súbor ${SUBOR_POZICII} ešte nie je v dátach (vytvorí ho nočný import).`
@@ -26,9 +28,9 @@ export function vykresli({ el, data }) {
   return [obal];
 }
 
-function zobraz(el, obal, d, data) {
+function zobraz(el, obal, d, data, prekrytie) {
   const vysledok = el('div', { id: 'priestor', 'aria-live': 'polite' });
-  const prepocitaj = () => vysledok.replaceChildren(...obsah(el, { suma: vstup.suma, cast: vstup.cast, d, policy: data.policy, semafor: data.semafor ?? null, den: dnes() }));
+  const prepocitaj = () => vysledok.replaceChildren(...obsah(el, { suma: vstup.suma, cast: vstup.cast, d, policy: data.policy, semafor: data.semafor ?? null, den: dnes(), prekrytie, prejdi: data.prejdi }));
   const tlacidla = CASTI.map((c) => el('button', {
     type: 'button', class: c === vstup.cast ? 'zvoleny' : 'druhe', 'data-cast': c, 'aria-pressed': String(c === vstup.cast),
     onclick: () => {
@@ -56,7 +58,7 @@ function zobraz(el, obal, d, data) {
 }
 
 // Obsah pod vstupom (testuje sa bez prehliadača).
-export function obsah(el, { suma, cast, d, policy, semafor, den }) {
+export function obsah(el, { suma, cast, d, policy, semafor, den, prekrytie = null, prejdi = () => {} }) {
   const stare = stareData(d, den, dniMedzi);
   const spolocne = [
     stare.length ? el('p', { class: 'varovanie', id: 'stare-data' },
@@ -71,8 +73,8 @@ export function obsah(el, { suma, cast, d, policy, semafor, den }) {
   const vklad = sumaZTextu(suma);
   if (vklad === null) return [...spolocne, el('p', { class: 'chyba', role: 'alert' }, 'Zadaj kladnú sumu, napríklad 1 500 alebo 1500,50.'), info];
 
-  const v = priestor({ vklad, cast, pozicie: d, policy });
-  return [...spolocne, kartaP3(el, v, policy, den), ...tabulkaUloh(el, v), ...tabulkaTitulov(el, v), info,
+  const v = priestor({ vklad, cast, pozicie: d, policy, prekrytie });
+  return [...spolocne, kartaP3(el, v, policy, den), ...tabulkaUloh(el, v), ...tabulkaTitulov(el, v, prejdi), info,
     el('p', { class: 'jemne' }, 'Nič sa nepredáva; ukazuje sa len priestor pre vklad. Každý nákup potrebuje pred obchodom plný zápis v Denníku.')];
 }
 
@@ -114,20 +116,23 @@ function tabulkaUloh(el, v) {
   ];
 }
 
-function tabulkaTitulov(el, v) {
+function tabulkaTitulov(el, v, prejdi) {
+  const odkaz = (text, onclick) => el('button', { class: 'odkaz', type: 'button', onclick }, text);
   const jeAkcia = v.tituly.some((t) => t.akcia) || v.ulohy.some((u) => u.najviac_akcia > 0);
   return [
     el('h2', {}, `Priestor v dnešných tituloch (${v.cast})`),
     v.tituly.length ? el('table', { id: 'priestor-tituly' },
       el('thead', {}, el('tr', {}, el('th', {}, 'Titul'), el('th', {}, 'Váha'), el('th', {}, 'Najviac'))),
       el('tbody', {}, v.tituly.map((t) => el('tr', { 'data-ticker': t.ticker, class: t.najviac > 0 ? '' : 'bez-miesta' },
-        el('td', {}, el('strong', {}, t.ticker), ` ${t.uloha ?? 'bez úlohy'}`, el('div', { class: 'jemne' }, t.dovod)),
-        el('td', {}, pct(t.vaha)),
+        el('td', {}, el('strong', {}, odkaz(t.ticker, () => prejdi('pozicie', { tituly: [{ isin: t.isin, cast: v.cast }] }))), ` ${t.uloha ?? 'bez úlohy'}`, el('div', { class: 'jemne' }, t.dovod)),
+        el('td', {}, pct(t.vaha), t.cez_etf >= 0.0005 ? el('div', { class: 'jemne' }, `+ ${pct(t.cez_etf)} cez ETF`) : null),
         el('td', {}, najviac(t.najviac))))))
       : el('p', { class: 'jemne' }, 'Žiadny titul mimo úlohy Likvidita.'),
     v.zastavene.length ? el('p', { class: 'varovanie', id: 'zastavene' },
-      `Prílev zastavený (P2) v oboch častiach: ${v.zastavene.map((a) => `${a.ticker} ${pct(a.vaha_po)} po vklade, limit ${pct(a.limit, 0)}`).join('; ')}.`) : null,
-    jeAkcia ? el('p', { class: 'jemne', id: 'prekrytie' },
-      'Pri akciách je suma horný odhad: P2 ráta aj podiel tej istej firmy cez ETF a ten v dátach zatiaľ nie je.') : null,
+      `Prílev zastavený (P2) v oboch častiach: ${v.zastavene.map((a) => `${a.ticker} ${pct(a.vaha_po)} po vklade${a.cez_etf >= 0.0005 ? ` vrátane ${pct(a.cez_etf)} cez ETF` : ''}, limit ${pct(a.limit, 0)}`).join('; ')}.`) : null,
+    jeAkcia ? el('p', { class: 'jemne', id: 'cez-etf' }, v.cez_etf_uplne
+      ? 'Limit akcie ráta aj podiel tej istej firmy cez ETF. Pri novej akcii ho odpočítaj zo sumy podľa '
+      : 'Pri akciách je suma horný odhad: podiel firmy cez ETF nie je v dátach celý. Pozri ',
+    odkaz(v.cez_etf_uplne ? 'Prekrytia' : 'Prekrytie', () => prejdi('prekrytie')), '.') : null,
   ].filter(Boolean);
 }

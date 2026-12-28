@@ -10,7 +10,7 @@
     { "id": "vykonnost",    "nazov": "Výkonnosť",             "faza": 2, "zapnuty": false },
     { "id": "nove-peniaze", "nazov": "Kam s novými peniazmi", "faza": 2, "zapnuty": true, "obrazovka": true },
     { "id": "rytmus",       "nazov": "Kontrolný rytmus",      "faza": 2, "zapnuty": true, "obrazovka": true },
-    { "id": "prekrytie",    "nazov": "Prekrytie",             "faza": 2, "zapnuty": false },
+    { "id": "prekrytie",    "nazov": "Prekrytie",             "faza": 2, "zapnuty": true, "obrazovka": true },
     { "id": "semafor",      "nazov": "Semafor režimov",       "faza": 3, "zapnuty": false },
     { "id": "faktory",      "nazov": "Faktory",               "faza": 4, "zapnuty": false }
   ]
