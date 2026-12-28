@@ -1,7 +1,7 @@
 // Prehľad, graf Výkonnosť (43f, 48b). Vymyslené dáta.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chybaSuboru, bodyRadu, geometriaVynosu, riadkyMetrik } from '../app/modules/prehlad/vykonnost.js';
+import { chybaSuboru, bodyRadu, geometriaVynosu, riadkyMetrik, usekyBenchmarku } from '../app/modules/prehlad/vykonnost.js';
 
 const d = {
   verzia: 1, od: '2025-11-10', do: '2026-02-10', definitivne_do: '2026-01-31',
@@ -45,4 +45,13 @@ test('súbor výkonnosti: neznáma verzia a prázdne body sú chyba', () => {
   assert.match(chybaSuboru({ ...d, verzia: 2 }), /verzia/);
   assert.match(chybaSuboru({ ...d, body: [] }), /nemá body/);
   assert.match(chybaSuboru(null), /prázdny/);
+});
+
+test('43f: úseky benchmarku sa orežú na obdobie časti; bez zloženia je zoznam prázdny', () => {
+  const z = { benchmark_zlozenie: [{ od: null, do: '2025-12-31', nazov: 'Starý' }, { od: '2026-01-01', do: null, nazov: 'Nový', fond: 'Celý názov' }] };
+  assert.deepEqual(usekyBenchmarku(z, '2025-11-10', '2026-02-10'), [
+    { nazov: 'Starý', fond: null, od: '2025-11-10', do: '2025-12-31' },
+    { nazov: 'Nový', fond: 'Celý názov', od: '2026-01-01', do: '2026-02-10' }]);
+  assert.deepEqual(usekyBenchmarku(z, '2026-01-15', '2026-02-10').map((u) => [u.nazov, u.od]), [['Nový', '2026-01-15']]);
+  assert.deepEqual(usekyBenchmarku({}, '2026-01-15', '2026-02-10'), []);
 });
