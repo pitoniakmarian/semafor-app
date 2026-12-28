@@ -1,7 +1,7 @@
 // Prekrytie v appke (51a–51c). Vymyslené dáta; výpočet testuje semafor-data (tests/prekrytie.test.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chybaPrekrytia, vyrez, farba, nadPrahom, najvacsieFirmy } from '../app/modules/prekrytie/vypocet.js';
+import { chybaPrekrytia, vyrez, farba, nadPrahom, najvacsieFirmy, rozsah } from '../app/modules/prekrytie/vypocet.js';
 import { obsah } from '../app/modules/prekrytie/obrazovka.js';
 
 function el(tag, attrs = {}, ...deti) {
@@ -40,6 +40,33 @@ test('51a: matica bez Likvidity, na požiadanie s ňou; hranica a farba', () => 
   const v = text(uzly(D, { likvidita: true, vybrana: ['AKCIA', 'NOC'] }));
   assert.match(v, /AKCIA a NOC: málo spoločných mesiacov/);
   assert.match(text(uzly(D, { vybrana: ['SVET', 'FAKT'] })), /SVET a FAKT: 0,82 \(63 mesiacov\)/);
+});
+
+// Dvojice: SVET-FAKT, SVET-AKCIA, SVET-NOC, FAKT-AKCIA, FAKT-NOC, AKCIA-NOC
+const O = { ...D, korelacie_okna: { mesiacov: 24, okna: [
+  { od: '2024-11', do: '2026-10', r: [0.5, 0.1, 0.2, 0.3, 0.4, null], malo: { 5: 8 } },
+  { od: '2024-12', do: '2026-11', r: [0.9, 0.11, 0.21, -0.31, 0.41, 0.6], malo: { 3: 20 } }] } };
+
+test('51a: 24-mesačné okno: poradie dvojíc, súmernosť, počet mesiacov, rozsah', () => {
+  const m = vyrez(O, true, 1);
+  assert.deepEqual(m.map((x) => x.bunky.map((b) => b.r)), [[1, 0.9, 0.11, 0.21], [0.9, 1, -0.31, 0.41], [0.11, -0.31, 1, 0.6], [0.21, 0.41, 0.6, 1]]);
+  assert.deepEqual([m[2].bunky[1].n, m[0].bunky[1].n], [20, 24]);
+  assert.deepEqual(rozsah(O, 'FAKT', 'SVET'), { min: { do: '2026-10', r: 0.5 }, max: { do: '2026-11', r: 0.9 } });
+  assert.equal(rozsah(O, 'AKCIA', 'NOC'), null);
+});
+
+test('51a: prepínač obdobia; bez okien v dátach sa neukáže', () => {
+  const najdi = (u, id) => vsetky(u, (n) => n.attrs?.id === id)[0];
+  assert.equal(najdi(uzly(), 'obdobie'), undefined);
+  const s = { likvidita: false, vybrana: ['SVET', 'FAKT'], koniec: null };
+  let kreslene = 0;
+  const u = () => ({ deti: obsah(el, O, s, () => { kreslene++; }) });
+  assert.match(text(u()), /0,82 \(63 mesiacov\)/);
+  najdi(u(), 'obdobie').deti[1].attrs.onclick();
+  assert.deepEqual([s.koniec, kreslene], [1, 1]);
+  assert.match(text(u()), /12\/2024 až 11\/2026.*0,90 \(24 mesiacov\)\. Vo všetkých oknách od 0,50 \(koniec 10\/2026\) do 0,90/);
+  najdi(u(), 'obdobie').deti[0].attrs.onclick();
+  assert.equal(s.koniec, null);
 });
 
 test('51b, 51c: karty prekrytí hovoria, či sú pomenované, a ticker vedie na pozíciu', () => {
