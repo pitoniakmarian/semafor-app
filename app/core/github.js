@@ -81,7 +81,7 @@ export function klient({ token, vlastnik, repo, vetva, fetchFn = globalThis.fetc
       if (odp.status === 403) throw new ChybaGitHub('limit', 'GitHub zápis odmietol: token potrebuje právo Contents: Read and write.', odp.status);
       if (!odp.ok) throw chybaZOdpovede(odp.status, cesta);
       const data = await odp.json();
-      return { cesta, commit: data?.commit?.sha ?? null };
+      return { cesta, commit: data?.commit?.sha ?? null, sha: data?.content?.sha ?? null };
     },
     // Obsah súboru aj jeho sha (na prepis s kontrolou, že ho medzitým nikto nezmenil).
     async textSoSha(cesta) {

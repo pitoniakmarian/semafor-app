@@ -1,0 +1,40 @@
+{
+  "id": "rytmus",
+  "nazov": "Kontrolný rytmus",
+  "menu": {
+    "mobil": "Rytmus",
+    "pc": "Kontrolný rytmus"
+  },
+  "obrazovky": [
+    "štvrťročná revízia ako checklist s podkladmi, poznámkou a dokončením (50c)",
+    "týždenný súhrn s výberom týždňa (50b)",
+    "upozornenia sú vo fronte „Treba urobiť“ v Prehľade (50a, 50d)"
+  ],
+  "cita_z_jadra": [
+    "derived/rytmus.json (semafor-data engine/modules/rytmus: upozornenia a podklady revízie)",
+    "derived/suhrny/<RRRR-Wnn>.json"
+  ],
+  "zapisuje": [
+    "rytmus/revizie/<RRRR-Qn>.json (zaškrtnuté položky, poznámka, čas dokončenia)"
+  ],
+  "planovane_ulohy": [
+    "upozornenia pri každom importe a po zápise do denníka",
+    "týždenný súhrn pri prvom dobrom importe po skončení týždňa"
+  ],
+  "upozornenia": [
+    "koniec horizontu a splnený falzifikátor",
+    "rok držby lotu",
+    "zmena semaforu (od fázy 3)",
+    "zastaraný import",
+    "porušenie limitu P1 až P3",
+    "zmena zloženia nákupov EIC bez zápisu v denníku",
+    "otvorená štvrťročná revízia"
+  ],
+  "do_snapshotu": [],
+  "testy": [
+    "kontrola verzie súboru",
+    "checklist: zaškrtnutie, uloženie, dokončenie len po konci štvrťroka a s celým zoznamom",
+    "súhrn: zmena hodnoty, chýbajúca časť",
+    "každé upozornenie vyvoláva test v semafor-data (tests/rytmus.test.js)"
+  ]
+}

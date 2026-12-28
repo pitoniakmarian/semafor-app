@@ -31,7 +31,9 @@ a { color: #6cb6ff; }
 .dlazdica.mimo strong { color: #f5a524; }
 .fronta { list-style: none; padding: 0; display: grid; gap: .5rem; }
 .fronta li { padding: .6rem .7rem; border-radius: .5rem; background: #1c1c1c; border-left: 4px solid #f5a524; }
+.fronta li.varovanie { color: var(--text); }
 .fronta li.chyba { border-left-color: var(--chyba); color: var(--text); }
+.fronta li.info { border-left-color: #6cb6ff; }
 /* Pozície */
 .filtre { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .5rem; align-items: end; margin: .6rem 0; }
 .filtre select { width: 100%; font: inherit; padding: .5rem; border-radius: .5rem; border: 1px solid #444; background: #1c1c1c; color: var(--text); }
@@ -119,6 +121,17 @@ details.karta summary { cursor: pointer; }
 .obal-dlazdice { display: contents; }
 .graf-stlpec { fill: var(--rad-s); }
 .graf-nula { stroke: #555; stroke-width: 1; }
+
+/* Kontrolný rytmus (50b, 50c) */
+#suhrn h3 { font-size: 1rem; margin: 1rem 0 .3rem; }
+.checklist { list-style: none; padding: 0; display: grid; gap: .5rem; }
+.checklist > li { padding: .6rem .7rem; border-radius: .5rem; background: #1c1c1c; }
+.checklist .zaskrtnutie { align-items: flex-start; }
+.checklist input { flex: none; width: 1.2rem; height: 1.2rem; padding: 0; accent-color: var(--akcent); }
+.checklist ul { margin: .3rem 0 0; padding-left: 1.2rem; }
+.checklist .jemne, .checklist .stav-polozky, .checklist ul { margin-left: 1.6rem; }
+#suhrn select { margin-bottom: .5rem; }
+#suhrn-hodnota td:not(:first-child), #suhrn-hodnota th:not(:first-child) { text-align: right; white-space: nowrap; }
 
 /* Kam s novými peniazmi (49a–49c) */
 .vklad { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .6rem; }
