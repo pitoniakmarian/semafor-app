@@ -1,13 +1,15 @@
-// Obrazovka Prehľad: horný pás, graf Hodnota, dátum importu každého zdroja, fronta „treba urobiť“
+// Obrazovka Prehľad: horný pás, graf Hodnota, graf Výkonnosť s metrikami (43f, 48b), dátum importu každého zdroja, fronta „treba urobiť“
 // (úlohy 43a, 43b, 43c, 43e, 43d). Cash voči P3 a rad grafu počíta semafor-data (derived/politika.json,
 // derived/prehlad_hodnota.json); appka ich len zobrazuje.
 import { hornyPas, datumyImportu, fronta, spojFrontu, cashP3, sDnomKurzov } from './vypocet.js';
 import { SUBOR_HODNOTY, chybaSuboru as chybaHodnoty, vykresliGraf } from './graf.js';
-import { eur, pct, datum, cas, dnes } from '../../core/format.js';
+import { SUBOR_VYKONNOSTI, chybaSuboru as chybaVykonnosti, vykresliVykonnost } from './vykonnost.js';
+import { cislo, eur, pct, datum, cas, dnes } from '../../core/format.js';
 
 const SUBOR_SULADU = 'derived/politika.json';
 const SUBOR_RYTMU = 'derived/rytmus.json';
 const stavGrafu = { rad: 'celok' };
+const stavVykonnosti = { rad: 'celok' };
 
 export function vykresli({ el, data }) {
   const s = data.jadro.subory;
@@ -27,6 +29,7 @@ export function vykresli({ el, data }) {
   const grafObal = el('div', { class: 'karta graf-karta', id: 'graf-hodnota' }, el('p', { class: 'jemne' }, 'Načítavam graf…'));
   // 43d + 50a, 50d: vlastné upozornenia hneď, upozornenia modulu Rytmus po načítaní.
   const frontaObal = el('div', { id: 'fronta-obal' }, ...vykresliFrontu(el, ulohy, data.gh ? 'Načítavam ďalšie upozornenia…' : null));
+  const vykonnostObal = el('div', { class: 'karta graf-karta', id: 'graf-vykonnost' }, el('p', { class: 'jemne' }, 'Načítavam výkonnosť…'));
   if (data.gh) {
     data.gh.text(SUBOR_RYTMU).then(JSON.parse)
       .then((d) => {
@@ -43,7 +46,15 @@ export function vykresli({ el, data }) {
       .catch((e) => grafObal.replaceChildren(el('p', { class: 'jemne' }, e.status === 404
         ? `Graf Hodnota: súbor ${SUBOR_HODNOTY} ešte nie je v dátach (vytvorí ho večerný import).`
         : `Graf Hodnota sa nepodarilo načítať: ${e.message || e}`)));
-  } else grafObal.replaceChildren(el('p', { class: 'jemne' }, 'Graf Hodnota: chýba prístup k dátam.'));
+    data.gh.text(SUBOR_VYKONNOSTI).then(JSON.parse)
+      .then((d) => { const ch = chybaVykonnosti(d); if (ch) throw new Error(ch); vykresliVykonnost(el, vykonnostObal, d, { cislo, pct, datum }, stavVykonnosti); })
+      .catch((e) => vykonnostObal.replaceChildren(el('p', { class: 'jemne' }, e.status === 404
+        ? `Výkonnosť: súbor ${SUBOR_VYKONNOSTI} ešte nie je v dátach (vytvorí ho večerný import).`
+        : `Výkonnosť sa nepodarilo načítať: ${e.message || e}`)));
+  } else {
+    grafObal.replaceChildren(el('p', { class: 'jemne' }, 'Graf Hodnota: chýba prístup k dátam.'));
+    vykonnostObal.replaceChildren(el('p', { class: 'jemne' }, 'Výkonnosť: chýba prístup k dátam.'));
+  }
 
   return [
     el('div', { class: 'horny-pas' },
@@ -58,6 +69,9 @@ export function vykresli({ el, data }) {
 
     el('h2', {}, 'Hodnota'),
     grafObal,
+
+    el('h2', {}, 'Výkonnosť'),
+    vykonnostObal,
 
     el('h2', {}, 'Treba urobiť'),
     frontaObal,
