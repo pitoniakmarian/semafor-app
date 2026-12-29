@@ -10,9 +10,11 @@
 //   cash ostane v pásme. Rozhoduje stav cash pred vkladom, tak ako znie pravidlo.
 // - Výsledok pozná len dva smery peňazí: do cash a do pozícií. Predaj nemá v údajoch ako vzniknúť (49b).
 // - Semafor do výpočtu nevstupuje (49c); obrazovka ho ukazuje cez riadokSemaforu.
-// - Prekrytie akcie cez ETF (P2 v1.2) sa neráta, rozpisy ETF v dátach nie sú: priestor pre akciu je horný odhad.
+// - Limit priamej akcie ráta aj podiel tej istej firmy cez ETF (P2 v1.2, úloha 49d) z derived/prekrytie.json. Keď súbor alebo
+//   niektorý rozpis chýba, priestor je horný odhad (cez_etf_uplne false). Pri novej akcii firmu nepoznáme, podiel sa neodpočíta.
 
 export const SUBOR_POZICII = 'derived/pozicie.json';
+export const SUBOR_PREKRYTIA = 'derived/prekrytie.json';
 export const PODPOROVANA_VERZIA = 1;
 export const CASTI = ['IBKR', 'EIC'];
 export const MAX_VEK_DNI = 14;
@@ -58,7 +60,7 @@ function rozdelenie({ vklad, celok, cash, min, max }) {
   };
 }
 
-export function priestor({ vklad, cast, pozicie: d, policy }) {
+export function priestor({ vklad, cast, pozicie: d, policy, prekrytie = null }) {
   if (!Number.isFinite(vklad) || vklad <= 0) throw new Error('Vklad musí byť kladná suma.');
   if (!CASTI.includes(cast)) throw new Error(`Neznáma časť fondu: ${cast}`);
   const po = d.celok + vklad;
@@ -71,13 +73,19 @@ export function priestor({ vklad, cast, pozicie: d, policy }) {
   const tematickeSpolu = d.pozicie.filter((p) => p.uloha === TEMATICKA).reduce((a, p) => a + p.hodnota_eur, 0);
   const hodnotaTitulu = (isin) => d.pozicie.filter((p) => p.isin === isin).reduce((a, p) => a + p.hodnota_eur, 0);
 
+  // Firma priamej akcie: hodnota všetkých jej priamych titulov a podiel cez ETF v EUR.
+  const firma = (isin) => {
+    const f = (prekrytie?.firmy ?? []).find((x) => (x.priame ?? []).some((p) => p.isin === isin));
+    return { priamo: (f ? f.priame.map((p) => p.isin) : [isin]).reduce((a, i) => a + hodnotaTitulu(i), 0), cezEtf: f?.cez_etf_eur ?? 0 };
+  };
+
   // Najmenší zo stropov; dôvod = strop, ktorý rozhodol.
   const najmensi = (stropy) => {
     const s = stropy.reduce((a, b) => (b.eur < a.eur ? b : a));
     return { najviac: Math.max(0, s.eur), dovod: s.dovod };
   };
   const stropP3 = { eur: p3.pozicie_do, dovod: p3.pozicie_do > 0 ? 'celý priestor vkladu pre pozície' : 'P3: vklad ide do cash' };
-  const stropAkcie = (uz) => (p2.akcia_max == null ? [] : [{ eur: p2.akcia_max * po - uz, dovod: 'P2: limit priamej akcie' }]);
+  const stropAkcie = (uz, cezEtf = 0) => (p2.akcia_max == null ? [] : [{ eur: p2.akcia_max * po - uz, dovod: cezEtf > 0 ? 'P2: limit akcie vrátane podielu cez ETF' : 'P2: limit priamej akcie' }]);
   const stropTematiky = (uz) => [
     ...(p2.tematicka_pozicia_max == null ? [] : [{ eur: p2.tematicka_pozicia_max * po - uz, dovod: 'P2: limit tematickej pozície' }]),
     ...(p2.tematicke_spolu_max == null ? [] : [{ eur: p2.tematicke_spolu_max * po - tematickeSpolu, dovod: 'P2: limit tematických stávok spolu' }]),
@@ -97,19 +105,20 @@ export function priestor({ vklad, cast, pozicie: d, policy }) {
   const cashNazvy = new Set(cashUlohy.map(nazovUlohy));
   const tituly = d.pozicie.filter((p) => p.isin && p.cast === cast && !cashNazvy.has(p.uloha)).map((p) => {
     const jeAkcia = triedyAkcie.includes(p.trieda);
-    const zaklad = { ticker: p.ticker, nazov: p.nazov, uloha: p.uloha, vaha: p.vaha_celok, akcia: jeAkcia };
+    const f = jeAkcia ? firma(p.isin) : null;
+    const zaklad = { cez_etf: f ? f.cezEtf / d.celok : null, isin: p.isin, ticker: p.ticker, nazov: p.nazov, uloha: p.uloha, vaha: p.vaha_celok, akcia: jeAkcia };
     if (!p.uloha || !povolene.has(p.uloha)) return { ...zaklad, najviac: 0, dovod: 'P1: titul nemá úlohu povolenú v tejto časti' };
     return { ...zaklad, ...najmensi([stropP3,
-      ...(jeAkcia ? stropAkcie(hodnotaTitulu(p.isin)) : []),
+      ...(jeAkcia ? stropAkcie(f.priamo + f.cezEtf, f.cezEtf) : []),
       ...(p.uloha === TEMATICKA ? stropTematiky(p.hodnota_eur) : [])]) };
   });
 
   // Priame akcie, ktoré sú aj po vklade nad limitom: prílev je zastavený v oboch častiach.
   const zastavene = p2.akcia_max == null ? [] : (d.p2?.akcie ?? [])
-    .map((a) => ({ ticker: a.ticker, vaha_po: hodnotaTitulu(a.isin) / po, limit: p2.akcia_max }))
+    .map((a) => ({ ticker: a.ticker, vaha_po: (firma(a.isin).priamo + firma(a.isin).cezEtf) / po, cez_etf: firma(a.isin).cezEtf / po, limit: p2.akcia_max }))
     .filter((a) => a.vaha_po >= a.limit);
 
-  return { vklad, cast, celok_po: po, p3, ulohy, tituly, zastavene };
+  return { vklad, cast, celok_po: po, p3, ulohy, tituly, zastavene, cez_etf_uplne: prekrytie?.rozpisy_uplne === true };
 }
 
 // Najbližšia tranža plánu návratu (P3) od daného dňa, alebo null.
