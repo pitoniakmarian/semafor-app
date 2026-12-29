@@ -12,6 +12,7 @@
   ],
   "cita_z_jadra": [
     "derived/pozicie.json (semafor-data engine/modules/pozicie: ten istý výpočet ako snapshot)",
+    "derived/prekrytie.json (podiel akcie cez ETF, 49d)",
     "config/policy/policy_v1_2.json"
   ],
   "zapisuje": [],
@@ -20,6 +21,7 @@
   "do_snapshotu": [],
   "testy": [
     "rozdelenie vkladu nad pásmom, v pásme a pod pásmom P3",
+    "limit akcie vrátane podielu cez ETF, bez rozpisov horný odhad (49d)",
     "limity P2 voči celku po vklade, úlohy P1 podľa časti",
     "pri žiadnom vstupe nevznikne návrh predaja (49b)",
     "stav semaforu nemení návrh (49c)"
