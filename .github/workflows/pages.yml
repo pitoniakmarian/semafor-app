@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.nasadenie1.outputs.page_url || steps.nasadenie2.outputs.page_url || steps.nasadenie3.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with: { ref: main, path: ostra }
@@ -35,7 +35,27 @@ jobs:
             rsync -a --exclude '.git' --exclude '.github' --exclude 'tests' --exclude 'docs' test/ _site/test/
           fi
       - uses: actions/configure-pages@v5
+      # Názov balíka nesie číslo pokusu: opakovaný beh (Re-run) by inak našiel dva balíky github-pages a padol.
       - uses: actions/upload-pages-artifact@v3
-        with: { path: _site }
-      - id: deployment
+        with:
+          path: _site
+          name: github-pages-${{ github.run_attempt }}
+      # GitHub občas čerstvo uložený balík ešte nevidí („No artifacts named…“) alebo nasadenie odmietne
+      # („Deployment failed, try again later“). Preto 3 pokusy s pauzou; beh zlyhá, až keď neprejde ani tretí.
+      - id: nasadenie1
         uses: actions/deploy-pages@v4
+        continue-on-error: true
+        with: { artifact_name: "github-pages-${{ github.run_attempt }}" }
+      - if: steps.nasadenie1.outcome == 'failure'
+        run: sleep 20
+      - id: nasadenie2
+        if: steps.nasadenie1.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+        with: { artifact_name: "github-pages-${{ github.run_attempt }}" }
+      - if: steps.nasadenie2.outcome == 'failure'
+        run: sleep 90
+      - id: nasadenie3
+        if: steps.nasadenie2.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        with: { artifact_name: "github-pages-${{ github.run_attempt }}" }
