@@ -1,4 +1,4 @@
-// Obrazovka Prehľad: horný pás, graf Hodnota, graf Výkonnosť s metrikami (43f, 48b), dátum importu každého zdroja, fronta „treba urobiť“
+// Obrazovka Prehľad: horný pás, graf Hodnota, graf Výkonnosť s metrikami (43f, 48b), dátum importu každého zdroja a problém importu, ak nejaký je
 // (úlohy 43a, 43b, 43c, 43e, 43d). Cash voči P3 a rad grafu počíta semafor-data (derived/politika.json,
 // derived/prehlad_hodnota.json); appka ich len zobrazuje.
 import { hornyPas, datumyImportu, fronta, cashP3, sDnomKurzov } from './vypocet.js';
@@ -63,15 +63,8 @@ export function vykresli({ el, data }) {
     el('h2', {}, 'Výkonnosť'),
     vykonnostObal,
 
-    el('h2', {}, 'Treba urobiť'),
-    ulohy.length
-      ? el('ul', { class: 'fronta', id: 'fronta' }, ulohy.map((u) => el('li', { class: u.zavaznost, 'data-druh': u.druh },
-        el('strong', {}, u.text),
-        u.detail ? el('div', { class: 'jemne' }, u.detail) : null,
-        el('div', {}, u.akcia, u.odkaz ? [' ', el('a', { href: u.odkaz, target: '_blank', rel: 'noopener' }, 'Beh v Actions')] : null))))
-      : el('p', { id: 'fronta', class: 'jemne' }, 'Nič. Importy sú čerstvé a posledný beh bez chyby.'),
-
     el('h2', {}, 'Posledný import'),
+    ...vykresliFrontu(el, ulohy),
     el('table', { id: 'datumy-importu' },
       el('thead', {}, el('tr', {}, el('th', {}, 'Zdroj'), el('th', {}, 'Dáta k'), el('th', {}, 'Posledný beh'))),
       el('tbody', {}, importy.map((r) => el('tr', { 'data-zdroj': r.zdroj },
@@ -79,4 +72,12 @@ export function vykresli({ el, data }) {
         el('td', {}, datum(r.datum_dat)),
         el('td', {}, cas(r.posledny_beh)))))),
   ];
+}
+
+// 43d: len problémy importu (červený beh, token, zastarané dáta); bez problému nič. Ostatné upozornenia sú len v module Rytmus.
+export function vykresliFrontu(el, ulohy) {
+  return ulohy.length ? [el('ul', { class: 'fronta', id: 'fronta' }, ulohy.map((u) => el('li', { class: u.zavaznost, 'data-druh': u.druh },
+    el('strong', {}, u.text),
+    u.detail ? el('div', { class: 'jemne' }, u.detail) : null,
+    el('div', {}, u.akcia, u.odkaz ? [' ', el('a', { href: u.odkaz, target: '_blank', rel: 'noopener' }, 'Beh v Actions')] : null))))] : [];
 }
