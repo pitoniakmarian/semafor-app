@@ -11,6 +11,7 @@
 // Moduly medzi sebou nekomunikujú; čítajú len dáta jadra (derived/, config/, imports/runs/ v semafor-data)
 // a zapisujú len do vlastných záznamov. Modul s obrazovkou má v registri "obrazovka": true a súbor
 // app/modules/<id>/obrazovka.js s funkciou vykresli({ el, data }) → prvky obrazovky.
+// data.prejdi(id, ciel) otvorí iný modul na danom mieste (prelink); cieľový modul dostane ciel v data.ciel.
 // data.gh je klient GitHubu: modul ním číta a zakladá len vlastné záznamy (Denník: journal/entries/, nikdy prepis).
 
 import { prostredie } from './env.js';
@@ -39,7 +40,7 @@ function obrazovka(...obsah) {
       el('strong', {}, 'Semafor'),
       stav.env?.test ? el('span', { class: 'stitok test' }, 'TEST') : null,
       stav.env ? el('span', { class: 'jemne' }, `dáta: ${stav.env.repo} / ${stav.env.vetva}`) : null),
-    el('section', { class: 'obsah' }, ...obsah),
+    el('section', { class: 'obsah' }, ...obsah.filter(Boolean)),
     menu());
 }
 
@@ -111,15 +112,19 @@ const spodok = () => el('div', { class: 'tlacidla' },
   el('button', { class: 'druhe', onclick: odhlasit }, 'Zmazať token z tohto zariadenia'),
   stav.expiracia ? el('p', { class: 'jemne' }, 'Token GitHubu platí do: ', stav.expiracia) : null);
 
-async function zobrazModul(id) {
+// ciel: kam v module skočiť (posiela ho iný modul cez data.prejdi); navrat = odkiaľ používateľ prišiel.
+async function zobrazModul(id, ciel = null) {
   stav.aktivny = id;
   const m = stav.moduly.find((x) => x.id === id);
   if (!m) return obrazovka(el('p', {}, 'Žiadny modul s obrazovkou.'), spodok());
   if (!m.obrazovka) return obrazovka(el('h1', {}, m.nazov), el('p', { class: 'jemne' }, 'Pripravuje sa.'), spodok());
   try {
     const modul = await import(`../modules/${m.id}/obrazovka.js`);
-    const data = { jadro: stav.jadro, behy: stav.behy, policy: stav.policy, env: stav.env, gh: stav.gh };
-    obrazovka(...modul.vykresli({ el, data }), spodok());
+    const data = { jadro: stav.jadro, behy: stav.behy, policy: stav.policy, env: stav.env, gh: stav.gh, ciel,
+      prejdi: (kam, c = {}) => zobrazModul(kam, { ...c, navrat: { id, nazov: m.menu ?? m.nazov, posun: window.scrollY } }) };
+    const n = ciel?.navrat;
+    obrazovka(n ? el('button', { class: 'odkaz', id: 'navrat', onclick: () => zobrazModul(n.id, { posun: n.posun }) }, `← Späť: ${n.nazov}`) : null,
+      ...modul.vykresli({ el, data }), spodok());
   } catch (e) {
     obrazovka(el('h1', {}, m.nazov), el('p', { class: 'chyba', role: 'alert' }, `Obrazovku sa nepodarilo zobraziť: ${e.message || e}`), spodok());
   }

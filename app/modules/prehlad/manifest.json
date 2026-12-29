@@ -6,7 +6,7 @@
     "pc": "Prehľad"
   },
   "obrazovky": [
-    "domov: horný pás (NAV celku, EIC, IBKR, cash vs. pásmo P3 z engine (43c), semafor), graf Hodnota a čisté vklady od začiatku dát pre celok / EIC / IBKR s tabuľkou (43b; výkonnosť pribudne s 48a), kontrola súčtu účtov, dátum posledného importu každého zdroja a problém importu, ak nejaký je (43d)"
+    "domov: horný pás (NAV celku, EIC, IBKR, cash vs. pásmo P3 z engine (43c), semafor), graf Hodnota a čisté vklady od začiatku dát pre celok / EIC / IBKR s tabuľkou (43b), graf Výkonnosť (TWR v EUR) celku, EIC a IBKR vedľa benchmarku a rizikové metriky celku (43f, 48b), kontrola súčtu účtov, dátum posledného importu každého zdroja a problém importu, ak nejaký je (43d)"
   ],
   "cita_z_jadra": [
     "derived/jadro/ucty.json",
@@ -17,7 +17,8 @@
     "imports/runs/posledny.json",
     "imports/runs/<zdroj>-<dátum>.json",
     "derived/politika.json (p3: cash voči pásmu P3, semafor-data engine/modules/politika)",
-    "derived/prehlad_hodnota.json (semafor-data engine/modules/prehlad)"
+    "derived/prehlad_hodnota.json (semafor-data engine/modules/prehlad)",
+    "derived/vykonnost.json (semafor-data engine/modules/vykonnost)"
   ],
   "zapisuje": [],
   "planovane_ulohy": [],
@@ -32,6 +33,7 @@
     "dátum importu každého zdroja (43e)",
     "fronta: červený beh, token IBKR 1012, zastaraný import (43d); ostatné upozornenia sú len v module Rytmus",
     "cash voči P3 z engine má prednosť pred výpočtom v appke (43c)",
-    "graf: os od nuly, prvý a posledný bod, prerušenie pri chýbajúcej hodnote (43b); rad hodnoty testuje semafor-data (tests/hodnota.test.js)"
+    "graf: os od nuly, prvý a posledný bod, prerušenie pri chýbajúcej hodnote (43b); rad hodnoty testuje semafor-data (tests/hodnota.test.js)",
+    "graf výkonnosti: začiatok časti v nule, záporné výnosy, prerušenie pri chýbajúcom benchmarku, metriky (43f, 48b); výpočet testuje semafor-data (tests/vykonnost.test.js)"
   ]
 }

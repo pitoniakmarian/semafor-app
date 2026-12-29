@@ -7,7 +7,8 @@
   },
   "obrazovky": [
     "zoznam EIC + IBKR: váha v celku, úloha P1/P1b, trieda, hodnota, nerealizovaný zisk, limit P2, kusy pod 1 rok a dátum celé nad 1 rok; filter časť / úloha / trieda / len nad P2 (42a–42d)",
-    "detail pozície po ťuknutí: otvorené loty (nákup, kusy, cena EUR, zisk, nad 1 rok od)"
+    "detail pozície po ťuknutí: otvorené loty (nákup, kusy, cena EUR, zisk, nad 1 rok od)",
+    "prelink z iného modulu: pozícia sa otvorí, zvýrazní a posunie do pohľadu"
   ],
   "cita_z_jadra": [
     "derived/pozicie.json (semafor-data engine/modules/pozicie: ten istý výpočet ako snapshot)"

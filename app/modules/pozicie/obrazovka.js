@@ -1,11 +1,12 @@
 // Obrazovka Pozície (úlohy 42a–42d): zoznam EIC + IBKR s váhou v celku, úlohou, limitom P2,
 // 1 rokom držby a nerealizovaným ziskom; po ťuknutí loty pozície.
 // Čísla sú z derived/pozicie.json (semafor-data, rovnaký výpočet ako snapshot pre Claude).
-import { SUBOR_POZICII, VSETKO, chybaSuboru, moznostiFiltra, filtruj, sucet, textUlohy, porusenia, suhrnP2, textRoka, textVynosu } from './vypocet.js';
+import { SUBOR_POZICII, VSETKO, chybaSuboru, moznostiFiltra, filtruj, sucet, textUlohy, porusenia, suhrnP2, textRoka, textVynosu, klucPozicie, zvyraznene } from './vypocet.js';
 import { eur, pct, cislo, datum } from '../../core/format.js';
 
 const filter = { cast: VSETKO, uloha: VSETKO, trieda: VSETKO, lenP2: false };
 const otvorene = new Set();
+let vyznam = new Map();                                 // pozície, na ktoré viedol prelink z iného modulu
 
 const znamienko = (n, f) => (n === null || n === undefined ? '—' : (n > 0 ? '+' : '') + f(n));
 const triedaZisku = (n) => (n === null || n === undefined ? '' : n < 0 ? 'strata' : 'zisk');
@@ -20,7 +21,11 @@ export function vykresli({ el, data }) {
     .then((d) => {
       const chyba = chybaSuboru(d);
       if (chyba) throw new Error(chyba);
+      vyznam = zvyraznene(d.pozicie, data.ciel);
+      if (data.ciel) Object.assign(filter, { cast: VSETKO, uloha: VSETKO, trieda: VSETKO, lenP2: false });
       zobraz(el, obal, d);
+      if (vyznam.size) obal.querySelector('.zvyraznena')?.scrollIntoView({ block: 'start' });
+      else if (data.ciel?.tituly) obal.querySelector('h1').after(...data.ciel.tituly.filter((t) => t.dovod).map((t) => el('p', { class: 'varovanie' }, t.dovod)));
     })
     .catch((e) => obal.replaceChildren(el('h1', {}, 'Pozície'),
       el('p', { class: 'chyba', role: 'alert' }, e.status === 404
@@ -65,11 +70,11 @@ function zobraz(el, obal, d) {
 }
 
 function karta(el, p, d, prekresli) {
-  const kluc = `${p.cast}|${p.isin ?? 'cash'}`;
+  const kluc = klucPozicie(p);
   const otvorena = otvorene.has(kluc);
   const prepni = () => { if (otvorena) otvorene.delete(kluc); else otvorene.add(kluc); prekresli(); };
   const p2 = porusenia(p, d, pct);
-  return el('div', { class: `karta pozicia${p2.length ? ' nad-limitom' : ''}`, 'data-kluc': kluc },
+  return el('div', { class: `karta pozicia${p2.length ? ' nad-limitom' : ''}${vyznam.has(kluc) ? ' zvyraznena' : ''}`, 'data-kluc': kluc },
     el('button', { class: 'hlavicka-pozicie', onclick: prepni, 'aria-expanded': otvorena ? 'true' : 'false' },
       el('span', {}, el('strong', {}, p.ticker), ' ', el('span', { class: 'jemne' }, p.cast)),
       el('strong', {}, pct(p.vaha_celok))),
@@ -79,6 +84,7 @@ function karta(el, p, d, prekresli) {
       el('span', {}, eur(p.hodnota_eur), p.isin ? el('span', { class: 'jemne' }, ` · ${cislo(p.kusy, 3)} ks`) : null),
       p.isin ? el('span', { class: triedaZisku(p.nerealizovany_zisk_eur) },
         znamienko(p.nerealizovany_zisk_eur, (n) => eur(n)), ' ', el('span', { class: 'jemne' }, `(${textVynosu(p, pct)})`)) : null),
+    vyznam.get(kluc) ? el('div', { class: 'varovanie' }, vyznam.get(kluc)) : null,
     p2.length ? el('div', { class: 'p2' }, p2.map((t) => el('span', { class: 'stitok zle' }, t))) : null,
     p.isin ? el('div', { class: 'jemne' }, textRoka(p, { pct, datum }), p.kusy_loty_sedia === false ? el('span', { class: 'chyba' }, ' · kusy lotov nesedia s brokerom') : null) : null,
     otvorena && p.isin ? loty(el, p) : null);
