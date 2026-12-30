@@ -1,7 +1,7 @@
 // Test úloh P1 a kandidátov v appke (48c, 78). Vymyslené dáta; výpočet testuje semafor-data (tests/test-p1.test.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chybaTestu, zadanie, najdiIsin, hotove, vyhrady } from '../app/modules/politika/test_p1.js';
+import { chybaTestu, zadanie, najdiIsin, hotove, vyhrady, testPredNakupom } from '../app/modules/politika/test_p1.js';
 import { obsahTestu } from '../app/modules/politika/obrazovka.js';
 
 function el(tag, attrs = {}, ...deti) {
@@ -72,4 +72,20 @@ test('výhrady pri krátkej histórii', () => {
   const v = vyhrady({ mesiacov: 6, mesiacov_poklesu: 3, cely_2022: false }, D.pravidla).join(' ');
   assert.match(v, /poklesu akcií je 3/);
   assert.match(v, /Chýba rok 2022/);
+});
+
+test('test úlohy pred nákupom: Kotva podľa stavu po nákupe, Náklon korelácia, chýbajúci test navedie', () => {
+  const f = { pct: (x) => `${Math.round(x * 100)} %`, cislo: (x) => String(x) };
+  const i = isin(7);
+  const d = { ...D, pozicie: [], kandidati: [{ isin: i, kotva: 'splna', naklon: 'splna', downside_capture: 0.3, korelacia_jadro: 0.6,
+    po_nakupe: { velkost_eur: 1000, downside_capture: 0.7, kotva: 'nesplna' } }] };
+  const t = (x, data = d) => testPredNakupom(data, { isin: i, uloha: 'Kotva', trieda: 'ETF.akcie', ...x }, f);
+  assert.equal(t().stav, 'nesplna');
+  assert.match(t().text, /po nákupe za 1000 € nespĺňa, downside capture 70 % \(pred nákupom 30 %\), limit 50 %/);
+  assert.equal(t({ trieda: 'ETF.dlhopisy' }).stav, 'splna');           // nejde do akciovej časti
+  assert.match(t({ uloha: 'Naklon' }).text, /Náklon: spĺňa, korelácia s Jadrom 0.6/);
+  assert.equal(t({ uloha: 'Hedge' }), null);
+  assert.match(t({ isin: isin(8) }).text, /ešte nebežal.*Politike/);
+  assert.match(t({ isin: '' }).text, /doplň ISIN/);
+  assert.equal(t({}, null).stav, 'chyba');
 });
