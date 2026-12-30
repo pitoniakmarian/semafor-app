@@ -68,7 +68,7 @@ function skore(el, k, naPoziciu) {
     el('div', { class: 'karta' }, el('table', { class: 'cisla', id: 'skore' },
       el('thead', {}, el('tr', {}, ['Akcia', 'Lacnosť', 'Kvalita', 'Skóre'].map((x) => el('th', {}, x)))),
       el('tbody', {}, k.akcie.map((a) => el('tr', {}, el('td', {}, naPoziciu(a), ` ${a.cast}`),
-        a.dovod ? el('td', { colspan: 3 }, a.dovod) : [a.value_percentil, a.quality_percentil, a.skore].map((x) => el('td', {}, String(x))))))),
+        a.dovod ? el('td', { colspan: 3, class: 'vlavo' }, a.dovod) : [a.value_percentil, a.quality_percentil, a.skore].map((x) => el('td', {}, String(x))))))),
     el('p', { class: 'jemne' }, `0 až 100: koľko percent firiem z ${k.porovnanie} je horších. Ceny k ${datum(k.ceny_k)}.`)),
   ];
 }
@@ -79,7 +79,7 @@ function tituly(el, d, naPoziciu) {
       el('thead', {}, el('tr', {}, el('th', {}, 'Titul'), d.faktory.map((f) => el('th', {}, f.nazov.match(/\((.+)\)/)?.[1] ?? f.nazov)), el('th', {}, 'R²'))),
       el('tbody', {}, d.tituly.map((t) => el('tr', {}, el('td', {}, naPoziciu(t)),
         t.stav === 'ok' ? [...d.faktory.map((f) => bunka(el, t.bety[f.id])), el('td', {}, pct(t.r2, 0))]
-          : el('td', { colspan: d.faktory.length + 1 }, `len ${t.mesiacov} mesiacov`)))))));
+          : el('td', { colspan: d.faktory.length + 1, class: 'vlavo' }, `len ${t.mesiacov} mesiacov`)))))));
 }
 
 function postup(el, d) {
@@ -88,7 +88,7 @@ function postup(el, d) {
     d.stav === 'ok' ? [
       el('p', { class: 'jemne' }, `Mesačná regresia výnosu v EUR nad €STR na faktory Fama-French (vyspelé trhy, Kenneth French Data Library, posledný mesiac ${mesiac(d.zdroj.posledny_mesiac)}).`),
       el('p', { class: 'jemne' }, 'Dnešné zloženie: ako by sa dnešné váhy správali od 9/2021. Skutočnosť: naozajstný výnos fondu (TWR) s váhami, aké vtedy mal.'),
-      c?.stav === 'ok' ? el('p', { class: 'jemne' }, `Kontrola: ${c.nazov} má trh ${cislo(c.bety.trh.b)} a R² ${pct(c.r2, 0)}.`) : null] : null,
+      c?.stav === 'ok' ? el('p', { class: 'jemne' }, `Kontrola: ${c.nazov} má trh ${cislo(c.bety.trh.b)} a R² ${pct(c.r2, 0)}. Do jednotky chýba preto, že Xetra zatvára pred americkou burzou; všetky čísla to mierne znižuje.`) : null] : null,
     el('p', { class: 'jemne' }, 'Skóre: lacnosť je EBITDA/EV, kvalita (hrubý zisk + voľný peňažný tok)/aktíva. Finančné firmy sa porovnávajú len medzi sebou, podľa zisku k trhovej hodnote a k vlastnému imaniu.'),
     el('p', { class: 'jemne' }, 'Je to opis minulosti a dnešných cien, nie dôvod na nákup ani predaj.'));
 }
