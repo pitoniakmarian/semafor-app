@@ -1,4 +1,4 @@
-// Obrazovka Denník a demo (úlohy 41a, 41b, 41e–41h): rýchly nápad, plný zápis, zoznam s výsledkami, revízia a oprava.
+// Obrazovka Denník a demo (úlohy 41a, 41b, 41e–41i): rýchly nápad, plný zápis, zoznam s výsledkami, revízia a oprava, skóre intuície.
 // Zápis = nový súbor journal/entries/<RRRR>/<id>-v<n>.json v semafor-data (nikdy prepis existujúceho).
 import * as M from './model.js';
 import { datum, cislo, pct, cas } from '../../core/format.js';
@@ -291,14 +291,56 @@ export function vykresli({ el, data }) {
     ];
   }
 
+  // ---------- skóre intuície (41i) ----------
+  const naZapis = (id, popis) => el('button', { type: 'button', class: 'odkaz', onclick: () => {
+    s.rezim = 'zoznam'; s.filter = 'vsetky'; s.sprava = null; prekresli();
+    globalThis.document?.querySelector(`#dennik [data-id="${id}"]`)?.scrollIntoView({ block: 'center' });
+  } }, popis);
+  const znamienko = (x) => (x > 0 ? '+' : '') + pct(x, 1);
+
+  function intuicia() {
+    if (!s.nacitane) return el('p', { class: 'jemne' }, 'Načítavam skóre…');
+    if (s.chyba) return el('p', { class: 'chyba', role: 'alert' }, `Skóre sa nenačítalo: ${s.chyba}`);
+    const i = s.vysledky?.intuicia;
+    if (!i) return el('p', { class: 'jemne' }, 'Skóre zatiaľ nie je v dátach (vytvorí ho najbližší prepočet alebo import).');
+    const titul = (v) => [naZapis(v.id, v.ticker), el('span', { class: 'jemne' }, ` ${M.SMERY[v.smer] ?? v.smer}`)];
+    const riadok = (popis, hodnota) => el('tr', {}, el('td', {}, popis), el('td', {}, hodnota));
+    const zbalene = (id, nazov, obsah) => el('details', { class: 'karta', id }, el('summary', {}, nazov), obsah);
+    return el('div', { id: 'intuicia' },
+      el('section', { class: 'karta' },
+        el('h2', {}, i.pocet ? `Trafené ${i.zasahy} z ${i.pocet} (${pct(i.uspesnost, 0)})` : 'Skóre intuície'),
+        el('p', {}, M.zaverIntuicie(i), !i.pocet && i.cakaju.length ? ` Najbližší horizont je ${datum(i.cakaju[0].horizont)}.` : ''),
+        i.pocet ? el('table', { class: 'vysledok' }, el('tbody', {},
+          riadok('Úspešnosť, 95 % interval', `${pct(i.interval[0], 0)} až ${pct(i.interval[1], 0)}`),
+          riadok('Priemerný nadvýnos', znamienko(i.priemer_nadvynos_eur)),
+          i.priemer_zasah_eur != null ? riadok('Priemer pri zásahu', znamienko(i.priemer_zasah_eur)) : null,
+          i.priemer_minutie_eur != null ? riadok('Priemer pri omyle', znamienko(i.priemer_minutie_eur)) : null,
+          i.falzifikator.rozhodnute ? riadok('Vyvrátené falzifikátorom', `${i.falzifikator.vyvratene} z ${i.falzifikator.rozhodnute}`) : null,
+          riadok('Rôznych titulov', String(i.tituly)))) : null),
+      i.bez_vyhodnotenia.length ? el('section', { class: 'karta', id: 'intuicia-bez' }, el('h2', {}, 'Nedajú sa vyhodnotiť'),
+        el('ul', { class: 'kontroly' }, i.bez_vyhodnotenia.map((v) => el('li', {}, titul(v), `: ${v.dovod}`)))) : null,
+      i.pocet ? zbalene('intuicia-vyhodnotene', `Vyhodnotené zápisy (${i.pocet})`, el('table', { class: 'vysledok' },
+        el('thead', {}, el('tr', {}, el('th', {}, 'Titul'), el('th', {}, 'Nadvýnos v EUR'))),
+        el('tbody', {}, i.vyhodnotene.map((v) => el('tr', {},
+          el('td', {}, titul(v), el('div', { class: 'jemne' }, `k ${datum(v.vyhodnotene_k)}${v.opraveny ? ' · opravený pred horizontom' : ''}`)),
+          el('td', { class: v.zasah ? 'zisk' : 'strata' }, znamienko(v.nadvynos_eur))))))) : null,
+      i.cakaju.length ? zbalene('intuicia-cakaju', `Čakajú na horizont (${i.cakaju.length})`,
+        el('ul', { class: 'kontroly' }, i.cakaju.map((v) => el('li', {}, titul(v), ` · ${datum(v.horizont)}`)))) : null,
+      zbalene('intuicia-pravidla', 'Ako sa počíta', el('div', {},
+        el('p', {}, 'Zásah = demo zápis v deň pôvodného horizontu porazil svoj benchmark (nadvýnos v EUR v smere zápisu).'),
+        el('p', {}, 'Predčasné uzavretie, nový horizont ani oprava po horizonte výsledok nemenia.'),
+        el('p', {}, 'Viac zápisov na ten istý titul nie je viac nezávislých dôkazov, interval je vtedy v skutočnosti širší.'),
+        i.napady_bez_plneho ? el('p', {}, `Mimo skóre: ${M.sklon(i.napady_bez_plneho, 'nápad', 'nápady', 'nápadov')} bez plného zápisu (bez vstupu a horizontu).`) : null)));
+  }
+
   function prekresli() {
     const pocet = M.posledneVerzie(s.zapisy).length;
-    const zalozky = { napad: 'Nápad', plny: 'Plný zápis', zoznam: `Zápisy${s.nacitane ? ` (${pocet})` : ''}` };
+    const zalozky = { napad: 'Nápad', plny: 'Plný zápis', zoznam: `Zápisy${s.nacitane ? ` (${pocet})` : ''}`, intuicia: 'Intuícia' };
     koren.replaceChildren(...[
       el('h1', {}, 'Denník a demo'),
       prepinac(zalozky, s.rezim === 'revizia' ? 'zoznam' : s.rezim, (k) => { s.rezim = k; if (k !== 'plny') s.uprava = null; if (k === 'plny' && s.uprava?.druh === 'revizia') s.uprava = null; s.sprava = null; prekresli(); }, 'Režim'),
       s.sprava ? el('p', { class: s.sprava.chyba ? 'chyba' : 'ok', role: s.sprava.chyba ? 'alert' : 'status', id: 'dennik-sprava' }, s.sprava.text) : null,
-      ...[s.rezim === 'napad' ? formNapad() : s.rezim === 'plny' ? formPlny() : s.rezim === 'revizia' ? formRevizia() : zoznam()].flat(Infinity)].filter((x) => x != null && x !== false));
+      ...[s.rezim === 'napad' ? formNapad() : s.rezim === 'plny' ? formPlny() : s.rezim === 'revizia' ? formRevizia() : s.rezim === 'intuicia' ? intuicia() : zoznam()].flat(Infinity)].filter((x) => x != null && x !== false));
   }
 
   prekresli();
