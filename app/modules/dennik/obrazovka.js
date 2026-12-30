@@ -2,6 +2,7 @@
 // Zápis = nový súbor journal/entries/<RRRR>/<id>-v<n>.json v semafor-data (nikdy prepis existujúceho).
 import * as M from './model.js';
 import { datum, cislo, pct, cas } from '../../core/format.js';
+import { SUBOR_TESTU, chybaTestu, testPredNakupom } from '../politika/test_p1.js';
 
 const PRIECINOK = 'journal/entries';
 const VYSLEDKY = 'derived/dennik_vysledky.json';
@@ -31,22 +32,25 @@ export function vykresli({ el, data }) {
     const k = M.najdiTitul(kat(), hodnota);
     return k ? { ...k, trieda_aktiv: instrumenty.find((i) => i.isin === k.isin)?.trieda_aktiv ?? null } : null;
   };
+  // Titul s triedou aktív v jadre už systém pozná; inak ho z tohto zápisu založí ranný import.
+  const vConfigu = (z) => instrumenty.some((i) => i.trieda_aktiv && (z.isin ? i.isin === String(z.isin).toUpperCase() : [i.ticker_ibkr, i.ticker_eic].includes(String(z.ticker ?? '').trim().toUpperCase())));
   const vysledok = (id) => s.vysledky?.zapisy?.find((v) => v.id === id) ?? null;
 
   async function obnov() {
     try {
-      const [zapisy, vysledky, cenyConfig] = await Promise.all([
+      const [zapisy, vysledky, cenyConfig, testP1] = await Promise.all([
         nacitajZapisy(gh),
         gh.text(VYSLEDKY).then(JSON.parse).catch(() => null),
         gh.text('config/ceny.json').then(JSON.parse).catch(() => null),
+        gh.text(SUBOR_TESTU).then(JSON.parse).then((d) => (chybaTestu(d) ? null : d)).catch(() => null),
       ]);
-      Object.assign(s, { zapisy, vysledky, cenyConfig, nacitane: true, chyba: null });
+      Object.assign(s, { zapisy, vysledky, cenyConfig, testP1, nacitane: true, chyba: null });
     } catch (e) { s.chyba = e.message || String(e); s.nacitane = true; }
     prekresli();
   }
 
   async function uloz(z, predosla = null) {
-    const chyby = M.kontrola(z, policy, predosla);
+    const chyby = M.kontrola(z, policy, predosla, { novyTitul: !vConfigu(z) });
     if (chyby.length) { s.sprava = { chyba: true, text: chyby.join(' ') }; return prekresli(); }
     s.uklada = true; prekresli();
     try {
@@ -92,7 +96,7 @@ export function vykresli({ el, data }) {
       typ: z?.typ ?? 'demo', cast: z?.cast ?? 'IBKR', ticker: z?.ticker ?? '', isin: z?.isin ?? '', smer: z?.smer ?? 'kup',
       teza: z?.teza ?? '', uloha: z?.uloha ?? '', horizont: z?.horizont ?? '', benchmark: z?.benchmark ?? bf?.ticker ?? '', benchmark_isin: z?.benchmark ? (z?.benchmark_isin ?? '') : (bf?.isin ?? ''),
       velkost_eur: z?.velkost_eur ?? '', riziko_poistene: z?.riziko_poistene ?? '', koniec_poistenia: z?.koniec_poistenia ?? '',
-      spatne: z?.spatne ?? false, datum_nakupu: z?.datum_nakupu ?? '', symbol_yahoo: z?.symbol_yahoo ?? '',
+      spatne: z?.spatne ?? false, datum_nakupu: z?.datum_nakupu ?? '', symbol_yahoo: z?.symbol_yahoo ?? '', trieda_aktiv: z?.trieda_aktiv ?? '',
       f_metrika: f.metrika ?? 'vynos_eur', f_porovnanie: f.porovnanie ?? '<', f_datum: f.datum ?? '', iny_datum: !!(f.datum && z?.horizont && f.datum !== z.horizont), f_kedy: f.kedy ?? 'k_datumu', f_popis: f.popis ?? '',
       f_prah: f.prah == null ? '' : String(M.METRIKY[f.metrika]?.percento ? Math.round(f.prah * 10000) / 100 : f.prah),
       dovod: '', start: performance.now(),
@@ -121,18 +125,23 @@ export function vykresli({ el, data }) {
     const percento = M.METRIKY[f.f_metrika]?.percento;
 
     // Poznámky závislé od textových polí sa menia na mieste (bez prekreslenia, aby ťuk na ďalšie tlačidlo nevypadol).
-    const pozn = { ticker: el('span', { class: 'jemne' }), benchmark: el('span', { class: 'jemne' }), horizont: el('span', { class: 'jemne' }), p2: el('span', { class: 'jemne' }) };
+    const pozn = { ticker: el('span', { class: 'jemne' }), benchmark: el('span', { class: 'jemne' }), horizont: el('span', { class: 'jemne' }), p2: el('span', { class: 'jemne' }), test: el('span', { class: 'jemne', id: 'plny-test' }) };
     const maxHorizont = () => M.maxHorizont(policy, f.cast, f.uloha,
       f.spatne && f.datum_nakupu ? f.datum_nakupu : (u?.predosla?.vytvorene ?? new Date().toISOString()).slice(0, 10));
     const obnovPoznamky = () => {
       const ins = najdiInstrument(f.ticker);
-      pozn.ticker.textContent = ins ? `${ins.nazov || ins.ticker} · ${ins.isin}` : f.ticker ? 'Nový titul: doplň ISIN, potom sa bude ponúkať. Ceny stiahne večerný import z Yahoo.' : '';
+      pozn.ticker.textContent = ins ? `${ins.nazov || ins.ticker} · ${ins.isin}` : f.ticker ? 'Nový titul: doplň ISIN a pri reálnom nákupe triedu aktív. Zvyšok po nákupe založí ranný import.' : '';
       symbolPole.style.display = ins || !String(f.ticker).trim() ? 'none' : '';     // symbol Yahoo len pri novom titule
+      triedaPole.style.display = f.typ === 'realny' && f.smer === 'kup' && String(f.ticker).trim() && !vConfigu(f) ? '' : 'none';
       const bi = najdiInstrument(f.benchmark);
       pozn.benchmark.textContent = bi ? `${bi.nazov || bi.ticker} · ${bi.isin}` : f.benchmark ? 'Nový benchmark: doplň ISIN.' : '';
       const maxH = maxHorizont();
       pozn.horizont.textContent = maxH ? `Najneskôr ${datum(maxH)} (${zvolena?.horizont_max_mesiacov} mesiacov podľa politiky).` : '';
-      const limity = M.limityP2(policy, celok?.eur, { uloha: f.uloha, trieda: ins?.trieda_aktiv });
+      const trieda = instrumenty.find((i) => i.isin === f.isin)?.trieda_aktiv || f.trieda_aktiv;
+      const test = s.nacitane && f.typ === 'realny' && f.smer === 'kup' && String(f.ticker).trim() ? testPredNakupom(s.testP1, { isin: f.isin, uloha: f.uloha, trieda }, { pct, cislo }) : null;
+      pozn.test.textContent = test?.text ?? '';
+      pozn.test.className = { splna: 'ok', nesplna: 'chyba' }[test?.stav] ?? 'jemne';
+      const limity = M.limityP2(policy, celok?.eur, { uloha: f.uloha, trieda: ins?.trieda_aktiv || f.trieda_aktiv });
       pozn.p2.textContent = limity.length ? `Limity P2${celok ? ` voči celku ${cislo(celok.eur, 0)} € k ${datum(celok.datum)}` : ''}: `
         + limity.map((l) => `${l.nazov} ${pct(l.limit, 0)}${l.eur != null ? ` = ${cislo(l.eur, 0)} €` : ''}${l.plati === true ? ' (platí)' : l.plati === false ? ' (neplatí)' : ''}`).join('; ') : '';
     };
@@ -158,6 +167,7 @@ export function vykresli({ el, data }) {
     };
     const [tTicker, tIsin] = dvojica('ticker', 'isin', 'plny-ticker');
     const symbolPole = pole('Symbol Yahoo (len ak sa líši od tickera)', vstup(f, 'symbol_yahoo', { autocapitalize: 'characters', autocomplete: 'off', placeholder: 'napr. SXR8.DE pre európsku burzu' }));
+    const triedaPole = pole('Trieda aktív (nový titul)', vyber({ '': '— vyber —', ...M.TRIEDY }, f.trieda_aktiv, (v) => { f.trieda_aktiv = v; obnovPoznamky(); }, { id: 'plny-trieda' }));
     const [bTicker, bIsin] = dvojica('benchmark', 'benchmark_isin', 'plny-benchmark');
     const zoznamTitulov = el('datalist', { id: 'katalog-titulov' }, kat().map((k) => el('option', { value: k.ticker }, `${k.nazov ? k.nazov + ' · ' : ''}${k.isin ?? ''}`)));
     const tPrah = vstup(f, 'f_prah', { inputmode: 'decimal', placeholder: percento ? '−20' : 'cena', 'aria-label': 'Prah', required: true });
@@ -183,9 +193,11 @@ export function vykresli({ el, data }) {
       pole('Ticker', tTicker, pozn.ticker),
       pole('ISIN', tIsin),
       symbolPole,
+      triedaPole,
       prepinac(M.SMERY, f.smer, (k) => { f.smer = k; prekresli(); }, 'Smer'),
       pole('Úloha', vyber(Object.fromEntries(ulohy.map((x) => [x.kluc, x.nazov])), f.uloha, (v) => { f.uloha = v; prekresli(); }, { id: 'plny-uloha' }),
-        zvolena ? `Test (politika): ${zvolena.test}` : 'Politika nemá zoznam úloh.'),
+        el('span', { class: 'jemne' }, zvolena ? `Test (politika): ${zvolena.test}` : 'Politika nemá zoznam úloh.')),
+      pozn.test,
       pole('Téza', plocha(f, 'teza', { required: true })),
       pole('Horizont', vstup(f, 'horizont', { type: 'date', required: true, max: maxH ?? undefined }), pozn.horizont),
       el('fieldset', { class: 'falzifikator' },

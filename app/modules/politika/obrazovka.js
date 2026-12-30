@@ -197,6 +197,7 @@ function kartaTestu(el, t, pr) {
       ['ISIN', t.isin],
       ['Obdobie', `${mesiac(t.od)} až ${mesiac(t.do)}, ${t.mesiacov} mes., ${t.mesiacov_poklesu} poklesov`],
       ['Downside capture voči akciám fondu', pct(t.downside_capture, 0)],
+      ...(t.po_nakupe ? [[`Po nákupe akciového titulu za ${eur(t.po_nakupe.velkost_eur)}`, `${pct(t.po_nakupe.downside_capture, 0)} (Kotva ${TEXT_VERDIKTU[t.po_nakupe.kotva]})`]] : []),
       ['Korelácia s Jadrom', cislo(t.korelacia_jadro)],
       ['Downside capture voči EIC', pct(t.downside_capture_eic, 0)],
       ['Korelácia s EIC', cislo(t.korelacia_eic)],
