@@ -137,7 +137,7 @@ test('obrazovka: rozdelenie, zastavený prílev, prekrytie, plán návratu a zl�
   assert.match(text(podlaId(u, 'do-cash')), /0 €/);
   assert.match(text(podlaId(u, 'p3-nestaci')), /50 000 €.*Najbližšia tranža: 400 € z hotovosti do 31\. 1\. 2027/);
   assert.match(text(podlaId(u, 'zastavene')), /VELKA 7,3 % po vklade, limit 5 %/);
-  assert.match(text(podlaId(u, 'prekrytie')), /horný odhad/);
+  assert.match(text(podlaId(u, 'cez-etf')), /horný odhad/);
   assert.match(text(podlaId(u, 'stare-data')), /EIC 16 dní/);
   assert.equal(podlaId(o('-500'), 'p3-vklad'), null);
   assert.match(text({ deti: o('-500') }), /Zadaj kladnú sumu/);
@@ -200,4 +200,20 @@ test('49c: stav semaforu sa zobrazí, ale návrh nemení', () => {
     assert.match(text(podlaId(obsahy[1], 'semafor-info')), /0 z 6 priaznivých \(k 25\. 12\. 2026\)/);
     assert.match(text(podlaId(obsahy[2], 'semafor-info')), /len informácia.*Priestor vyššie nemení/);
   }
+});
+
+test('49d: limit akcie odpočíta podiel firmy cez ETF; bez rozpisov je to priznaný horný odhad', () => {
+  const d = zaklad(10000);                                       // celok 100 000: VELKA 8 000, TEMA 1 000
+  const policy = { ...POLICY, P2_limity: { ...POLICY.P2_limity, tematicka_pozicia_max: null } };
+  const x = (o = {}) => ({ verzia: 1, rozpisy_uplne: true, firmy: [{ nazov: 'Tema', cez_etf_eur: 1500, priame: [{ isin: 'TEMA' }] }], ...o });
+  const v = priestor({ vklad: 20000, cast: 'IBKR', pozicie: d, policy, prekrytie: x() });
+  blizko(titul(v, 'TEMA').najviac, 3500);                        // 5 % zo 120 000 − 1 000 − 1 500
+  assert.match(titul(v, 'TEMA').dovod, /cez ETF/);
+  blizko(titul(priestor({ vklad: 20000, cast: 'IBKR', pozicie: d, policy }), 'TEMA').najviac, 5000);
+  const z = priestor({ vklad: 1000, cast: 'IBKR', pozicie: d, policy, prekrytie: x({ firmy: [{ cez_etf_eur: 4500, priame: [{ isin: 'TEMA' }] }] }) });
+  assert.ok(z.zastavene.some((a) => a.ticker === 'TEMA'));       // priamo 1 %, s ETF 5,4 %
+  const u = (p) => text(podlaId(obsah(el, { suma: '20000', cast: 'IBKR', d, policy, semafor: null, den: '2026-12-26', prekrytie: p }), 'cez-etf'));
+  assert.match(u(x()), /ráta aj podiel/);
+  assert.match(u(x({ rozpisy_uplne: false })), /horný odhad/);
+  assert.match(u(null), /horný odhad/);
 });
