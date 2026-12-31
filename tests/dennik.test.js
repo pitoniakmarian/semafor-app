@@ -230,3 +230,15 @@ test('41i: bez vyhodnotených zápisov povie, kedy bude prvý; staré dáta bez 
   assert.match((await obrazovkaIntuicie({ zapisy: [], intuicia: prazdne }).then((o) => o.text(o.koren))), /žiadny demo zápis\. Najbližší horizont je 30\. 6\. 2027/);
   assert.match((await obrazovkaIntuicie({ zapisy: [] }).then((o) => o.text(o.koren))), /zatiaľ nie je v dátach/);
 });
+
+test('nový titul pri reálnom nákupe potrebuje ISIN a triedu aktív; známy titul, demo a predaj nie', () => {
+  const f = { ...FORM, typ: 'realny', velkost_eur: 1000, ticker: 'NOVY', isin: 'XX' + 'TESTTEST01' };
+  const k = (x, novyTitul = true) => M.kontrola(M.plny({ ...f, ...x }, T), POLICY, null, { novyTitul }).join();
+  assert.match(k({}), /triedu aktív/);
+  assert.match(k({ isin: '', trieda_aktiv: 'ETF.akcie' }), /potrebuje ISIN/);
+  assert.equal(k({ trieda_aktiv: 'ETF.akcie' }), '');
+  assert.equal(k({}, false), '');
+  assert.equal(k({ typ: 'demo' }), '');
+  assert.equal(k({ smer: 'predaj' }), '');
+  assert.equal(M.plny({ ...f, trieda_aktiv: 'ETF.akcie' }, T).trieda_aktiv, 'ETF.akcie');
+});

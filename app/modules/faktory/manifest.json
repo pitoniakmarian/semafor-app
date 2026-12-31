@@ -1,0 +1,20 @@
+{
+  "id": "faktory",
+  "nazov": "Faktory",
+  "menu": { "mobil": "Faktory", "pc": "Faktory" },
+  "obrazovky": [
+    "expozície celku, EIC a IBKR na Fama-French 5 + momentum v jednej tabuľke, dnešné zloženie alebo skutočnosť z TWR (25b)",
+    "value × quality skóre priamych akcií voči S&P 500 (25c)",
+    "zbalené: expozície titulov, postup výpočtu"
+  ],
+  "cita_z_jadra": ["derived/faktory.json (semafor-data engine/modules/faktory)"],
+  "zapisuje": [],
+  "planovane_ulohy": ["výpočet pri rannom importe; faktory, keď knižnica vydá nový mesiac; fundamenty raz za 30 dní"],
+  "upozornenia": [],
+  "do_snapshotu": ["tabuľka expozícií a skóre akcií (časť Faktory, rovnaký výpočet)"],
+  "testy": [
+    "kontrola súboru, zvýraznenie preukázaných expozícií",
+    "krátky rad sa prizná namiesto čísla, prepínač zloženie / skutočnosť",
+    "skóre akcie aj titul bez skóre; výpočet testuje semafor-data (tests/faktory.test.js)"
+  ]
+}
