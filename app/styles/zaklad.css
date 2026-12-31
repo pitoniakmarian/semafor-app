@@ -193,3 +193,5 @@ details.karta summary { cursor: pointer; }
 #matica td.vybrana { outline: 2px solid var(--text); }
 #matica td.sam { background: #1c1c1c; }
 .cisla th:not(:first-child), .cisla td:not(:first-child) { text-align: right; white-space: nowrap; }
+.cisla td.preukazane { font-weight: 700; }
+.cisla td.vlavo:not(:first-child) { text-align: left; white-space: normal; }
