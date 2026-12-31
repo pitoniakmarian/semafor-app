@@ -53,6 +53,24 @@ export function vetaTestu(t, pravidla, { pct, cislo }) {
   return null;
 }
 
+const AKCIOVE = ['akcie', 'ETF.akcie'];
+
+// Test úlohy pred reálnym nákupom do formulára denníka: { stav, text } alebo null, keď sa test na zápis nevzťahuje.
+// Pri Kotve rozhoduje stav PO nákupe: akciový titul sa stane súčasťou radu, voči ktorému sa meria.
+export function testPredNakupom(d, { isin, uloha, trieda }, { pct, cislo }) {
+  if (!ULOHY_KANDIDATA[uloha]) return null;
+  if (!RE_ISIN.test(velke(isin))) return { stav: 'chyba', text: 'Test úlohy: doplň ISIN.' };
+  if (!d) return { stav: 'chyba', text: 'Test úlohy sa nepodarilo načítať.' };
+  const r = najdiIsin(d, isin), pr = d.pravidla, nazov = ULOHY_KANDIDATA[uloha];
+  if (!r) return { stav: 'chyba', text: `Test úlohy ${nazov} pre tento titul ešte nebežal. Pred nákupom ho spusti v Politike, časť Test kandidáta.` };
+  if (r.chyba) return { stav: 'chyba', text: `Test úlohy ${nazov} sa nedá vypočítať: ${r.chyba}.` };
+  const slovo = (v) => TEXT_VERDIKTU[v] ?? TEXT_VERDIKTU.nejasne;
+  if (uloha === 'Naklon') return { stav: r.naklon, text: `Test úlohy Náklon: ${slovo(r.naklon)}, korelácia s Jadrom ${cislo(r.korelacia_jadro)}, limit ${cislo(pr.naklon_korelacia_max)}.` };
+  const limit = `limit ${pct(pr.kotva_downside_capture_max, 0)}`, po = r.po_nakupe;
+  if (!po || (trieda && !AKCIOVE.includes(trieda))) return { stav: r.kotva, text: `Test úlohy Kotva: ${slovo(r.kotva)}, downside capture ${pct(r.downside_capture, 0)}, ${limit}.` };
+  return { stav: po.kotva, text: `Test úlohy Kotva: po nákupe za ${cislo(po.velkost_eur, 0)} € ${slovo(po.kotva)}, downside capture ${pct(po.downside_capture, 0)} (pred nákupom ${pct(r.downside_capture, 0)}), ${limit}.` };
+}
+
 // Na čo si pri výsledku dať pozor.
 export function vyhrady(t, pravidla) {
   const v = [];
