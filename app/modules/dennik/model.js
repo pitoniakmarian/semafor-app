@@ -83,7 +83,10 @@ export function napad({ typ, ticker, smer, veta }, t = new Date(), trvanie_s = n
 
 // Polia plného zápisu z formulára (prázdne voliteľné polia vynechá).
 const POLIA_PLNEHO = ['typ', 'cast', 'ticker', 'isin', 'smer', 'teza', 'falzifikator', 'horizont', 'benchmark', 'benchmark_isin',
-  'symbol_yahoo', 'uloha', 'velkost_eur', 'riziko_poistene', 'koniec_poistenia', 'spatne', 'datum_nakupu'];
+  'symbol_yahoo', 'trieda_aktiv', 'uloha', 'velkost_eur', 'riziko_poistene', 'koniec_poistenia', 'spatne', 'datum_nakupu'];
+
+// Trieda aktív nového titulu; podľa nej ho ranný import po nákupe založí v config/instruments.json.
+export const TRIEDY = { akcie: 'Akcia', 'ETF.akcie': 'ETF akcie', 'ETF.dlhopisy': 'ETF dlhopisy', 'ETF.cash': 'ETF cash (overnight)', dlhopisy: 'Dlhopis', cash: 'Hotovosť' };
 
 export function polia(form) {
   const z = {};
@@ -134,7 +137,7 @@ export function novaVerzia(predosla, druh, { form = null, dovod = null, verdikt 
 }
 
 const PORADIE = ['id', 'verzia', 'vytvorene', 'krok', 'typ', 'cast', 'ticker', 'isin', 'smer', 'veta', 'teza', 'falzifikator', 'horizont',
-  'benchmark', 'benchmark_isin', 'symbol_yahoo', 'uloha', 'velkost_eur', 'riziko_poistene', 'koniec_poistenia', 'spatne', 'datum_nakupu', 'trvanie_s',
+  'benchmark', 'benchmark_isin', 'symbol_yahoo', 'trieda_aktiv', 'uloha', 'velkost_eur', 'riziko_poistene', 'koniec_poistenia', 'spatne', 'datum_nakupu', 'trvanie_s',
   'nahradza', 'druh_zmeny', 'oprava', 'verdikt'];
 function poradie(z) {
   const o = {};
@@ -144,7 +147,7 @@ function poradie(z) {
 }
 
 // Kontrola pred uložením (tie isté pravidlá ako v semafor-data; jadro ich overí znova). Vráti zoznam chýb.
-export function kontrola(z, policy, predosla = null) {
+export function kontrola(z, policy, predosla = null, { novyTitul = false } = {}) {
   const ch = [];
   if (!text(z.ticker)) ch.push('Chýba ticker.');
   if (!SMERY[z.smer]) ch.push('Vyber smer.');
@@ -160,6 +163,10 @@ export function kontrola(z, policy, predosla = null) {
     if (!text(z.benchmark)) ch.push('Chýba benchmark.');
     if (!ulohy(policy, z.cast).some((u) => u.kluc === z.uloha)) ch.push('Vyber úlohu z politiky.');
     if (z.typ === 'realny' && !(z.velkost_eur > 0)) ch.push('Reálny zápis potrebuje veľkosť v EUR.');
+    if (novyTitul && z.typ === 'realny' && z.smer === 'kup' && (z.verzia === 1 || z.druh_zmeny !== 'revizia')) {
+      if (!/^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(z.isin ?? '')) ch.push('Nový titul potrebuje ISIN.');
+      if (!TRIEDY[z.trieda_aktiv]) ch.push('Nový titul potrebuje triedu aktív.');
+    }
     if (z.uloha === 'Hedge' && (!text(z.riziko_poistene) || !text(z.koniec_poistenia))) ch.push('Hedge: čo poisťuje a do kedy.');
     if (z.spatne && !RE_DATUM.test(z.datum_nakupu ?? '')) ch.push('Spätný zápis potrebuje dátum nákupu.');
     const max = maxHorizont(policy, z.cast, z.uloha, z.spatne ? z.datum_nakupu : String(z.vytvorene ?? '').slice(0, 10));
